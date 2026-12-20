@@ -1,0 +1,535 @@
+{
+  "metadata": {
+    "name": "Credimo Market Dataset",
+    "version": "2026.12",
+    "referenceDate": "2026-12-19",
+    "currency": "BRL",
+    "disclaimer": "Os valores, taxas, subsídios e alíquotas deste arquivo representam referências públicas e médias de mercado para fins educacionais e de simulação. As condições finais dependem de análise de crédito, relacionamento bancário, município e apólice vigente de cada instituição."
+  },
+  "sources": [
+    {
+      "id": "gov-mcmv",
+      "title": "Minha Casa, Minha Vida — Faixas, limites e ajustes do Conselho Curador do FGTS",
+      "publisher": "Governo Federal / Ministério das Cidades",
+      "url": "https://www.gov.br/cidades/pt-br/assuntos/materias/programa-minha-casa-minha-vida",
+      "accessedAt": "2026-12-19",
+      "notes": "Faixas urbanas 1 a 4, renda bruta familiar, subsídio máximo regional e tetos de imóvel."
+    },
+    {
+      "id": "fgts-procotista",
+      "title": "Programa Especial de Crédito Habitacional ao Cotista do FGTS (Pró-Cotista)",
+      "publisher": "FGTS / Caixa Econômica Federal",
+      "url": "https://www.fgts.gov.br/Pages/sou-trabalhador/financiamento-habitacional.aspx",
+      "accessedAt": "2026-12-19",
+      "notes": "Taxa nominal de 8,66% a.a. + TR, requisitos de 36 meses de FGTS, tetos de imóvel e cotas novo/usado."
+    },
+    {
+      "id": "bcb-sfh",
+      "title": "Sistema Financeiro da Habitação (SFH) e Taxa Referencial (TR)",
+      "publisher": "Banco Central do Brasil",
+      "url": "https://www.bcb.gov.br/estatisticas/taxasjuros",
+      "accessedAt": "2026-12-19",
+      "notes": "Teto SFH de R$ 2.250.000 (Resolução CMN nº 5.255), limite de 12% a.a. no SFH e teto da tarifa mensal de administração (R$ 25)."
+    },
+    {
+      "id": "caixa-habitacao",
+      "title": "Tarifas, seguros obrigatórios (MIP/DFI) e condições SBPE da Caixa",
+      "publisher": "Caixa Econômica Federal",
+      "url": "https://www.caixa.gov.br/voce/habitacao/Paginas/default.aspx",
+      "accessedAt": "2026-12-19",
+      "notes": "Cota de até 80% (SAC) e 70% (Price), prazo de até 420 meses, avaliação de engenharia e seguros habitacionais."
+    },
+    {
+      "id": "myside-bancos-2026",
+      "title": "Ranking de taxas de financiamento imobiliário nos bancos brasileiros (2026)",
+      "publisher": "MySide / Levantamento de taxas mínimas SBPE + TR",
+      "url": "https://myside.com.br/guia-imobiliario/melhor-banco-financiamento-imobiliario",
+      "accessedAt": "2026-12-19",
+      "notes": "Taxas mínimas de referência em 2026 para Caixa, Banco do Brasil, Santander, Itaú e Bradesco."
+    },
+    {
+      "id": "inter-credito",
+      "title": "Crédito Imobiliário Digital — Condições e Taxas TR",
+      "publisher": "Banco Inter",
+      "url": "https://inter.co/pra-voce/financiamento-imobiliario/",
+      "accessedAt": "2026-12-19",
+      "notes": "Taxas balcão/bonificadas indexadas à TR, cota de até 80% e prazo de até 420 meses."
+    },
+    {
+      "id": "debit-tr-2025-2026",
+      "title": "Série histórica mensal da Taxa Referencial (TR) — 2025 e 2026",
+      "publisher": "Debit / AASP (base Banco Central)",
+      "url": "https://www.debit.com.br/tabelas/tr-taxa-referencial",
+      "accessedAt": "2026-12-19",
+      "notes": "Variações mensais de janeiro/2025 a dezembro/2026 (acumulado ~1,97% em 2025 e ~1,95% em 2026)."
+    },
+    {
+      "id": "fgv-incc-2026",
+      "title": "INCC-M — Índice Nacional de Custo da Construção",
+      "publisher": "FGV IBRE / Dados de Mercado",
+      "url": "https://portalibre.fgv.br/incc",
+      "accessedAt": "2026-12-19",
+      "notes": "Variações mensais de janeiro/2026 a novembro/2026 e acumulado de 12 meses (~6,77%)."
+    },
+    {
+      "id": "consorcio-mercado-2026",
+      "title": "Taxas de administração, fundo de reserva e seguro prestamista em consórcios imobiliários",
+      "publisher": "ABAC / Consórcio Explicado / Porto Bank / Rodobens",
+      "url": "https://www.abac.org.br/consorcio-de-imoveis",
+      "accessedAt": "2026-12-19",
+      "notes": "Médias de mercado de 15% a 25% de taxa de administração, 0% a 2% de fundo de reserva e 0,03% a 0,08% a.m. de seguro prestamista."
+    },
+    {
+      "id": "bcb-selic",
+      "title": "Taxa Selic — Decisão do Copom (283ª reunião)",
+      "publisher": "Banco Central do Brasil (Copom)",
+      "url": "https://www.bcb.gov.br/controleinflacao/historicotaxasjuros",
+      "accessedAt": "2026-12-19",
+      "notes": "Meta da taxa Selic mantida em 13,75% a.a. na 283ª reunião do Copom (dezembro/2026)."
+    },
+    {
+      "id": "custos-cartorio-itbi",
+      "title": "Custos de ITBI, Escritura e Registro de Imóveis no Brasil",
+      "publisher": "IRIB / Guias Municipais de Tributos",
+      "url": "https://www.registrodeimoveis.org.br/",
+      "accessedAt": "2026-12-19",
+      "notes": "Médias de 2% a 3% de ITBI, 1% a 2% de escritura (dispensada em financiamento) e 0,5% a 1% de registro com 50% de desconto no 1º imóvel SFH."
+    }
+  ],
+  "sfh": {
+    "propertyCeiling": 2250000,
+    "maxTermMonths": 420,
+    "minTermMonths": 60,
+    "maxAgePlusTermYears": 80.5,
+    "maxNominalInterestRateAnnual": 0.12,
+    "maxAdminFeeMonthly": 25,
+    "sourceIds": ["bcb-sfh", "caixa-habitacao"]
+  },
+  "mcmv": {
+    "maxTermMonths": 420,
+    "defaultLtvSac": 0.8,
+    "defaultLtvPrice": 0.8,
+    "evaluationFee": 954.13,
+    "adminFeeMonthly": 25,
+    "cityCaps": {
+      "metropolis": {
+        "label": "Metrópole / Capital (> 750 mil hab.)",
+        "capFaixa1e2": 290000
+      },
+      "large": {
+        "label": "Cidade média-grande (300 mil a 750 mil hab.)",
+        "capFaixa1e2": 270000
+      },
+      "medium": {
+        "label": "Cidade média (100 mil a 300 mil hab.)",
+        "capFaixa1e2": 245000
+      },
+      "small": {
+        "label": "Cidade pequena (< 100 mil hab.)",
+        "capFaixa1e2": 230000
+      }
+    },
+    "subsidyByRegion": {
+      "norte": { "label": "Norte", "maxSubsidy": 65000 },
+      "nordeste": { "label": "Nordeste", "maxSubsidy": 55000 },
+      "centro-oeste": { "label": "Centro-Oeste", "maxSubsidy": 55000 },
+      "sudeste": { "label": "Sudeste", "maxSubsidy": 55000 },
+      "sul": { "label": "Sul", "maxSubsidy": 55000 }
+    },
+    "tiers": [
+      {
+        "id": "mcmv-f1",
+        "code": "Faixa 1",
+        "label": "MCMV Faixa 1",
+        "incomeMin": 0,
+        "incomeMax": 3200,
+        "rateCotistaNorteNordeste": 0.04,
+        "rateCotistaDemais": 0.0425,
+        "rateNaoCotistaNorteNordeste": 0.045,
+        "rateNaoCotistaDemais": 0.0475,
+        "hasSubsidy": true,
+        "usesCityCap": true,
+        "nationalPropertyCap": 290000,
+        "colorLight": "#047857",
+        "colorDark": "#34D399"
+      },
+      {
+        "id": "mcmv-f2",
+        "code": "Faixa 2",
+        "label": "MCMV Faixa 2",
+        "incomeMin": 3200.01,
+        "incomeMax": 5000,
+        "rateCotistaNorteNordeste": 0.0475,
+        "rateCotistaDemais": 0.055,
+        "rateNaoCotistaNorteNordeste": 0.0525,
+        "rateNaoCotistaDemais": 0.06,
+        "hasSubsidy": true,
+        "usesCityCap": true,
+        "nationalPropertyCap": 290000,
+        "colorLight": "#059669",
+        "colorDark": "#6EE7B7"
+      },
+      {
+        "id": "mcmv-f3",
+        "code": "Faixa 3",
+        "label": "MCMV Faixa 3",
+        "incomeMin": 5000.01,
+        "incomeMax": 9600,
+        "subTiers": [
+          {
+            "label": "até R$ 7.600",
+            "incomeMax": 7600,
+            "rateCotista": 0.07,
+            "rateNaoCotista": 0.075
+          },
+          {
+            "label": "de R$ 7.600,01 a R$ 9.600",
+            "incomeMax": 9600,
+            "rateCotista": 0.0766,
+            "rateNaoCotista": 0.0816
+          }
+        ],
+        "hasSubsidy": false,
+        "usesCityCap": false,
+        "nationalPropertyCap": 400000,
+        "colorLight": "#0D9488",
+        "colorDark": "#2DD4BF"
+      },
+      {
+        "id": "mcmv-f4",
+        "code": "Faixa 4",
+        "label": "MCMV Faixa 4 (Classe Média)",
+        "incomeMin": 9600.01,
+        "incomeMax": 13000,
+        "subTiers": [
+          {
+            "label": "até R$ 11.600",
+            "incomeMax": 11600,
+            "rateCotista": 0.09,
+            "rateNaoCotista": 0.095
+          },
+          {
+            "label": "de R$ 11.600,01 a R$ 13.000",
+            "incomeMax": 13000,
+            "rateCotista": 0.1,
+            "rateNaoCotista": 0.105
+          }
+        ],
+        "hasSubsidy": false,
+        "usesCityCap": false,
+        "nationalPropertyCap": 600000,
+        "colorLight": "#0F766E",
+        "colorDark": "#5EEAD4"
+      }
+    ],
+    "sourceIds": ["gov-mcmv", "caixa-habitacao"]
+  },
+  "proCotista": {
+    "id": "procotista-fgts",
+    "label": "Pró-Cotista FGTS",
+    "shortLabel": "Pró-Cotista",
+    "nominalRateAnnual": 0.0866,
+    "propertyCeiling": 1000000,
+    "maxCreditNew": 800000,
+    "ltvNewSac": 0.8,
+    "ltvNewPrice": 0.6,
+    "ltvUsedSac": 0.5,
+    "ltvUsedPrice": 0.4,
+    "maxIncomeUsed": 12000,
+    "maxTermMonths": 420,
+    "minFgtsMonths": 36,
+    "evaluationFee": 1500,
+    "adminFeeMonthly": 25,
+    "colorLight": "#0369A1",
+    "colorDark": "#38BDF8",
+    "notes": "Exige no mínimo 36 meses de trabalho sob regime FGTS e ausência de outro imóvel residencial no município ou financiamento ativo no SFH.",
+    "sourceIds": ["fgts-procotista", "caixa-habitacao"]
+  },
+  "banks": [
+    {
+      "id": "caixa-sbpe",
+      "label": "Caixa Econômica (SBPE)",
+      "shortLabel": "Caixa SBPE",
+      "nominalRateAnnual": 0.1026,
+      "ltvSac": 0.8,
+      "ltvPrice": 0.7,
+      "maxTermMonths": 420,
+      "evaluationFee": 1800,
+      "adminFeeMonthly": 25,
+      "colorLight": "#1D4ED8",
+      "colorDark": "#60A5FA",
+      "notes": "Taxa mínima de referência SBPE + TR com relacionamento.",
+      "sourceIds": ["myside-bancos-2026", "caixa-habitacao"]
+    },
+    {
+      "id": "banco-inter",
+      "label": "Banco Inter",
+      "shortLabel": "Inter",
+      "nominalRateAnnual": 0.1049,
+      "ltvSac": 0.8,
+      "ltvPrice": 0.7,
+      "maxTermMonths": 420,
+      "evaluationFee": 1600,
+      "adminFeeMonthly": 25,
+      "colorLight": "#A16207",
+      "colorDark": "#FACC15",
+      "notes": "Faixa intermediária das linhas digitais TR (varia de 9,09% bonificada a 11,49% balcão + TR).",
+      "sourceIds": ["inter-credito"]
+    },
+    {
+      "id": "banco-do-brasil",
+      "label": "Banco do Brasil",
+      "shortLabel": "BB",
+      "nominalRateAnnual": 0.116,
+      "ltvSac": 0.8,
+      "ltvPrice": 0.7,
+      "maxTermMonths": 420,
+      "evaluationFee": 1800,
+      "adminFeeMonthly": 25,
+      "colorLight": "#B45309",
+      "colorDark": "#FBBF24",
+      "notes": "Taxa inicial SBPE + TR para clientes com relacionamento.",
+      "sourceIds": ["myside-bancos-2026"]
+    },
+    {
+      "id": "santander",
+      "label": "Santander",
+      "shortLabel": "Santander",
+      "nominalRateAnnual": 0.1249,
+      "ltvSac": 0.8,
+      "ltvPrice": 0.7,
+      "maxTermMonths": 420,
+      "evaluationFee": 2200,
+      "adminFeeMonthly": 25,
+      "colorLight": "#B91C1C",
+      "colorDark": "#F87171",
+      "notes": "Taxa mínima pós-reajuste do 2º semestre de 2026 (+ TR).",
+      "sourceIds": ["myside-bancos-2026"]
+    },
+    {
+      "id": "itau",
+      "label": "Itaú Unibanco",
+      "shortLabel": "Itaú",
+      "nominalRateAnnual": 0.1289,
+      "ltvSac": 0.8,
+      "ltvPrice": 0.7,
+      "maxTermMonths": 420,
+      "evaluationFee": 2200,
+      "adminFeeMonthly": 25,
+      "colorLight": "#C2410C",
+      "colorDark": "#FB923C",
+      "notes": "Taxa mínima divulgada no final de 2026 (+ TR).",
+      "sourceIds": ["myside-bancos-2026"]
+    },
+    {
+      "id": "bradesco",
+      "label": "Bradesco",
+      "shortLabel": "Bradesco",
+      "nominalRateAnnual": 0.15,
+      "ltvSac": 0.8,
+      "ltvPrice": 0.7,
+      "maxTermMonths": 420,
+      "evaluationFee": 2200,
+      "adminFeeMonthly": 25,
+      "colorLight": "#9F1239",
+      "colorDark": "#FB7185",
+      "notes": "Taxa mínima de simulação geral da carteira padrão em 2026 (+ TR).",
+      "sourceIds": ["myside-bancos-2026"]
+    }
+  ],
+  "consortiums": [
+    {
+      "id": "rodobens",
+      "label": "Rodobens Imóveis",
+      "shortLabel": "Rodobens",
+      "adminFeeTotal": 0.15,
+      "reserveFundTotal": 0,
+      "prestamistaMonthly": 0.0004,
+      "defaultTermMonths": 200,
+      "maxTermMonths": 240,
+      "colorLight": "#6D28D9",
+      "colorDark": "#A78BFA",
+      "notes": "Referência promocional com fundo de reserva reduzido/isento em grupos selecionados.",
+      "sourceIds": ["consorcio-mercado-2026"]
+    },
+    {
+      "id": "bb-consorcios",
+      "label": "BB Consórcios",
+      "shortLabel": "BB Consórcio",
+      "adminFeeTotal": 0.165,
+      "reserveFundTotal": 0.01,
+      "prestamistaMonthly": 0.00045,
+      "defaultTermMonths": 200,
+      "maxTermMonths": 200,
+      "colorLight": "#7C3AED",
+      "colorDark": "#C4B5FD",
+      "notes": "Média de grupos imobiliários entre 15% e 18% de taxa de administração.",
+      "sourceIds": ["consorcio-mercado-2026"]
+    },
+    {
+      "id": "caixa-consorcio",
+      "label": "Caixa Consórcio",
+      "shortLabel": "Caixa Consórcio",
+      "adminFeeTotal": 0.185,
+      "reserveFundTotal": 0.015,
+      "prestamistaMonthly": 0.00045,
+      "defaultTermMonths": 200,
+      "maxTermMonths": 200,
+      "colorLight": "#5B21B6",
+      "colorDark": "#A78BFA",
+      "notes": "Média de grupos imobiliários da Caixa (15% a 22% adm + 1% a 2% reserva).",
+      "sourceIds": ["consorcio-mercado-2026"]
+    },
+    {
+      "id": "itau-consorcio",
+      "label": "Itaú Consórcios",
+      "shortLabel": "Itaú Consórcio",
+      "adminFeeTotal": 0.195,
+      "reserveFundTotal": 0.01,
+      "prestamistaMonthly": 0.0005,
+      "defaultTermMonths": 200,
+      "maxTermMonths": 220,
+      "colorLight": "#6D28D9",
+      "colorDark": "#A78BFA",
+      "notes": "Média de grupos imobiliários entre 17% e 22% de administração.",
+      "sourceIds": ["consorcio-mercado-2026"]
+    },
+    {
+      "id": "ademicon",
+      "label": "Ademicon",
+      "shortLabel": "Ademicon",
+      "adminFeeTotal": 0.2,
+      "reserveFundTotal": 0.015,
+      "prestamistaMonthly": 0.0005,
+      "defaultTermMonths": 200,
+      "maxTermMonths": 240,
+      "colorLight": "#6D28D9",
+      "colorDark": "#A78BFA",
+      "notes": "Referência de mercado entre 18% e 22% de administração e 1% a 2% de reserva.",
+      "sourceIds": ["consorcio-mercado-2026"]
+    },
+    {
+      "id": "porto-bank",
+      "label": "Porto Bank (Porto Seguro)",
+      "shortLabel": "Porto Bank",
+      "adminFeeTotal": 0.205,
+      "reserveFundTotal": 0.005,
+      "prestamistaMonthly": 0.00045,
+      "defaultTermMonths": 200,
+      "maxTermMonths": 200,
+      "colorLight": "#6D28D9",
+      "colorDark": "#A78BFA",
+      "notes": "Média ponderada de mercado com fundo de reserva competitivo (0,5%).",
+      "sourceIds": ["consorcio-mercado-2026"]
+    },
+    {
+      "id": "bradesco-consorcio",
+      "label": "Bradesco Consórcios",
+      "shortLabel": "Bradesco Consórcio",
+      "adminFeeTotal": 0.215,
+      "reserveFundTotal": 0.015,
+      "prestamistaMonthly": 0.00055,
+      "defaultTermMonths": 200,
+      "maxTermMonths": 200,
+      "colorLight": "#6D28D9",
+      "colorDark": "#A78BFA",
+      "notes": "Média de grupos imobiliários entre 18% e 25% de administração.",
+      "sourceIds": ["consorcio-mercado-2026"]
+    }
+  ],
+  "indexes": {
+    "tr": {
+      "label": "TR (Taxa Referencial)",
+      "defaultProjectedAnnual": 0.0195,
+      "annual2025": 0.0197,
+      "annual2026": 0.0195,
+      "history2025": [
+        { "month": "2025-01", "label": "Jan/25", "ratePct": 0.169 },
+        { "month": "2025-02", "label": "Fev/25", "ratePct": 0.1324 },
+        { "month": "2025-03", "label": "Mar/25", "ratePct": 0.1092 },
+        { "month": "2025-04", "label": "Abr/25", "ratePct": 0.1689 },
+        { "month": "2025-05", "label": "Mai/25", "ratePct": 0.1712 },
+        { "month": "2025-06", "label": "Jun/25", "ratePct": 0.1699 },
+        { "month": "2025-07", "label": "Jul/25", "ratePct": 0.1758 },
+        { "month": "2025-08", "label": "Ago/25", "ratePct": 0.1722 },
+        { "month": "2025-09", "label": "Set/25", "ratePct": 0.1742 },
+        { "month": "2025-10", "label": "Out/25", "ratePct": 0.1758 },
+        { "month": "2025-11", "label": "Nov/25", "ratePct": 0.1634 },
+        { "month": "2025-12", "label": "Dez/25", "ratePct": 0.1742 }
+      ],
+      "history2026": [
+        { "month": "2026-01", "label": "Jan/26", "ratePct": 0.1718 },
+        { "month": "2026-02", "label": "Fev/26", "ratePct": 0.1207 },
+        { "month": "2026-03", "label": "Mar/26", "ratePct": 0.1735 },
+        { "month": "2026-04", "label": "Abr/26", "ratePct": 0.1679 },
+        { "month": "2026-05", "label": "Mai/26", "ratePct": 0.1687 },
+        { "month": "2026-06", "label": "Jun/26", "ratePct": 0.1709 },
+        { "month": "2026-07", "label": "Jul/26", "ratePct": 0.1729 },
+        { "month": "2026-08", "label": "Ago/26", "ratePct": 0.1693 },
+        { "month": "2026-09", "label": "Set/26", "ratePct": 0.169 },
+        { "month": "2026-10", "label": "Out/26", "ratePct": 0.1616 },
+        { "month": "2026-11", "label": "Nov/26", "ratePct": 0.1196 },
+        { "month": "2026-12", "label": "Dez/26", "ratePct": 0.1705 }
+      ],
+      "sourceIds": ["debit-tr-2025-2026", "bcb-sfh"]
+    },
+    "incc": {
+      "label": "INCC-M (FGV)",
+      "defaultProjectedAnnual": 0.0677,
+      "annual2025Estimate": 0.0595,
+      "annual2026TwelveMonths": 0.0677,
+      "history2026": [
+        { "month": "2026-01", "label": "Jan/26", "ratePct": 0.63 },
+        { "month": "2026-02", "label": "Fev/26", "ratePct": 0.34 },
+        { "month": "2026-03", "label": "Mar/26", "ratePct": 0.36 },
+        { "month": "2026-04", "label": "Abr/26", "ratePct": 1.04 },
+        { "month": "2026-05", "label": "Mai/26", "ratePct": 0.77 },
+        { "month": "2026-06", "label": "Jun/26", "ratePct": 0.85 },
+        { "month": "2026-07", "label": "Jul/26", "ratePct": 0.62 },
+        { "month": "2026-08", "label": "Ago/26", "ratePct": 0.85 },
+        { "month": "2026-09", "label": "Set/26", "ratePct": 0.25 },
+        { "month": "2026-10", "label": "Out/26", "ratePct": 0.35 },
+        { "month": "2026-11", "label": "Nov/26", "ratePct": 0.3 }
+      ],
+      "sourceIds": ["fgv-incc-2026"]
+    },
+    "selic": {
+      "label": "Taxa Selic (Meta Copom)",
+      "defaultAnnualRate": 0.1375,
+      "irBrackets": [
+        { "maxMonths": 6, "rate": 0.225, "label": "Até 180 dias (22,5%)" },
+        { "maxMonths": 12, "rate": 0.2, "label": "181 a 360 dias (20,0%)" },
+        { "maxMonths": 24, "rate": 0.175, "label": "361 a 720 dias (17,5%)" },
+        { "maxMonths": 9999, "rate": 0.15, "label": "Acima de 720 dias (15,0%)" }
+      ],
+      "sourceIds": ["bcb-selic"]
+    }
+  },
+  "insurancesAndFees": {
+    "mipBands": [
+      { "minAge": 18, "maxAge": 29, "monthlyRate": 0.00014, "label": "18 a 29 anos" },
+      { "minAge": 30, "maxAge": 39, "monthlyRate": 0.00021, "label": "30 a 39 anos" },
+      { "minAge": 40, "maxAge": 45, "monthlyRate": 0.00032, "label": "40 a 45 anos" },
+      { "minAge": 46, "maxAge": 55, "monthlyRate": 0.00062, "label": "46 a 55 anos" },
+      { "minAge": 56, "maxAge": 64, "monthlyRate": 0.00128, "label": "56 a 64 anos" },
+      { "minAge": 65, "maxAge": 81, "monthlyRate": 0.0029, "label": "65+ anos" }
+    ],
+    "mipNotes": "Alíquotas referenciais mensais sobre o saldo devedor atualizado, reenquadradas anualmente conforme faixa etária do mutuário.",
+    "dfi": {
+      "defaultMonthlyRate": 0.00008,
+      "minMonthlyRate": 0.000034,
+      "maxMonthlyRate": 0.00013,
+      "label": "Seguro DFI (Danos Físicos ao Imóvel)",
+      "notes": "Incide sobre o valor de avaliação do imóvel."
+    },
+    "acquisition": {
+      "defaultItbiRate": 0.025,
+      "defaultRegistryRate": 0.0075,
+      "firstPropertyRegistryDiscount": 0.5,
+      "defaultDeedRateNoFinancing": 0.012,
+      "minEvaluationFee": 841.44,
+      "notes": "Escritura pública é dispensada em financiamento bancário (contrato tem força de escritura). Compradores de 1º imóvel pelo SFH têm até 50% de desconto no registro."
+    },
+    "sourceIds": ["caixa-habitacao", "bcb-sfh", "custos-cartorio-itbi"]
+  }
+}

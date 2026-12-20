@@ -1,0 +1,49 @@
+{
+  "name": "credimo",
+  "version": "1.0.0",
+  "description": "Simulador completo e detalhado de financiamento imobiliário e consórcio no Brasil",
+  "type": "module",
+  "private": true,
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/BanguDevClub/credimo.git"
+  },
+  "homepage": "https://github.com/BanguDevClub/credimo",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "lint": "biome lint .",
+    "lint:fix": "biome lint --write .",
+    "format": "biome format --write .",
+    "format:check": "biome format .",
+    "check": "biome check .",
+    "check:fix": "biome check --write .",
+    "typecheck": "tsc --noEmit",
+    "validate": "npm run typecheck && npm run check && npm run test && npm run build",
+    "clean": "rm -rf dist coverage node_modules/.vite node_modules/.tmp",
+    "reinstall": "rm -rf node_modules package-lock.json && npm install"
+  },
+  "dependencies": {
+    "katex": "^0.19.1",
+    "lucide-react": "^1.94.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "recharts": "^3.11.3"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.6.11",
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/katex": "^0.16.8",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.4",
+    "vitest": "^5.1.2"
+  }
+}

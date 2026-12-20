@@ -1,0 +1,273 @@
+@import "tailwindcss";
+@import "katex/dist/katex.min.css";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* ==========================================================================
+   Credimo Design System — High Contrast & Readability First
+   All primary text >= 12:1, secondary text >= 7:1, interactive focus >= 4.5:1
+   ========================================================================== */
+
+:root {
+  color-scheme: light;
+
+  --surface-canvas: #f3f5f8;
+  --surface-card: #ffffff;
+  --surface-elevated: #ffffff;
+  --surface-muted: #e8edf3;
+  --surface-hover: #dfe6ef;
+
+  --border-subtle: #cbd5e1;
+  --border-strong: #94a3b8;
+  --border-focus: #0b4f6c;
+
+  --text-primary: #0b1220;
+  --text-secondary: #263244;
+  --text-muted: #475569;
+  --text-inverse: #ffffff;
+
+  --accent-primary: #0b4f6c;
+  --accent-primary-hover: #083c53;
+  --accent-primary-soft: #e0f0f6;
+
+  --accent-success: #046c4e;
+  --accent-success-soft: #e3f5ef;
+
+  --accent-warning: #92400e;
+  --accent-warning-soft: #fef3c7;
+
+  --accent-danger: #9b1c1c;
+  --accent-danger-soft: #fee2e2;
+
+  --scrollbar-track: #e8edf3;
+  --scrollbar-thumb: #64748b;
+  --scrollbar-thumb-hover: #334155;
+
+  --shadow-card: 0 1px 2px rgb(11 18 32 / 0.06), 0 0 0 1px var(--border-subtle);
+  --shadow-popover: 0 12px 28px rgb(11 18 32 / 0.16), 0 0 0 1px var(--border-strong);
+
+  --font-sans:
+    "Inter", "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
+    "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  --radius-sm: 0.5rem;
+  --radius-md: 0.75rem;
+  --radius-lg: 1rem;
+}
+
+.dark {
+  color-scheme: dark;
+
+  --surface-canvas: #090e1a;
+  --surface-card: #111827;
+  --surface-elevated: #172033;
+  --surface-muted: #1e293b;
+  --surface-hover: #283548;
+
+  --border-subtle: #334155;
+  --border-strong: #475569;
+  --border-focus: #38bdf8;
+
+  --text-primary: #f8fafc;
+  --text-secondary: #e2e8f0;
+  --text-muted: #cbd5e1;
+  --text-inverse: #090e1a;
+
+  --accent-primary: #38bdf8;
+  --accent-primary-hover: #7dd3fc;
+  --accent-primary-soft: #0c2d42;
+
+  --accent-success: #34d399;
+  --accent-success-soft: #063529;
+
+  --accent-warning: #fbbf24;
+  --accent-warning-soft: #3b2606;
+
+  --accent-danger: #f87171;
+  --accent-danger-soft: #3f1212;
+
+  --scrollbar-track: #111827;
+  --scrollbar-thumb: #64748b;
+  --scrollbar-thumb-hover: #94a3b8;
+
+  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.35), 0 0 0 1px var(--border-subtle);
+  --shadow-popover: 0 16px 36px rgb(0 0 0 / 0.55), 0 0 0 1px var(--border-strong);
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    background-color: var(--surface-canvas);
+    color: var(--text-primary);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    margin: 0;
+    background-color: var(--surface-canvas);
+    color: var(--text-primary);
+    min-height: 100vh;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  }
+
+  ::selection {
+    background-color: var(--accent-primary);
+    color: var(--text-inverse);
+  }
+
+  /* Custom high-contrast scrollbars (Firefox + Chromium/WebKit) */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+  }
+
+  *:focus-visible {
+    outline: 2.5px solid var(--border-focus);
+    outline-offset: 2px;
+  }
+
+  *::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+
+  *::-webkit-scrollbar-track {
+    background: var(--scrollbar-track);
+    border-radius: 999px;
+  }
+
+  *::-webkit-scrollbar-thumb {
+    background-color: var(--scrollbar-thumb);
+    border-radius: 999px;
+    border: 2px solid var(--scrollbar-track);
+  }
+
+  *::-webkit-scrollbar-thumb:hover {
+    background-color: var(--scrollbar-thumb-hover);
+  }
+
+  *::-webkit-scrollbar-corner {
+    background: var(--scrollbar-track);
+  }
+
+  /* Remove native number input spinners */
+  input[type="number"]::-webkit-inner-spin-button,
+  input[type="number"]::-webkit-outer-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+
+  input[type="number"] {
+    -moz-appearance: textfield;
+  }
+}
+
+.font-numeric {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Custom high-contrast range slider */
+.credimo-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--surface-muted);
+  cursor: pointer;
+  border: 1px solid var(--border-subtle);
+}
+
+.credimo-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 999px;
+  background: var(--accent-primary);
+  border: 3px solid var(--surface-card);
+  box-shadow:
+    0 0 0 1.5px var(--accent-primary),
+    0 2px 4px rgb(0 0 0 / 0.2);
+  cursor: grab;
+  transition:
+    transform 120ms ease,
+    background-color 120ms ease;
+}
+
+.credimo-slider::-webkit-slider-thumb:hover {
+  transform: scale(1.1);
+  background: var(--accent-primary-hover);
+}
+
+.credimo-slider::-webkit-slider-thumb:active {
+  cursor: grabbing;
+  transform: scale(1.05);
+}
+
+.credimo-slider::-moz-range-thumb {
+  width: 20px;
+  height: 20px;
+  border-radius: 999px;
+  background: var(--accent-primary);
+  border: 3px solid var(--surface-card);
+  box-shadow:
+    0 0 0 1.5px var(--accent-primary),
+    0 2px 4px rgb(0 0 0 / 0.2);
+  cursor: grab;
+  transition:
+    transform 120ms ease,
+    background-color 120ms ease;
+}
+
+.credimo-slider::-moz-range-track {
+  height: 8px;
+  border-radius: 999px;
+  background: transparent;
+}
+
+/* Skip link for keyboard accessibility */
+.skip-link {
+  position: absolute;
+  top: -100px;
+  left: 16px;
+  z-index: 100;
+  padding: 10px 16px;
+  border-radius: var(--radius-sm);
+  background: var(--accent-primary);
+  color: var(--text-inverse);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.skip-link:focus {
+  top: 12px;
+}
+
+/* KaTeX high-contrast adjustments */
+.katex-block-wrapper {
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 0.75rem 1rem;
+  border-radius: var(--radius-sm);
+  background: var(--surface-muted);
+  border: 1px solid var(--border-subtle);
+}
+
+.katex {
+  color: var(--text-primary);
+  font-size: 1.02rem;
+}
+
+/* Recharts tooltip & focus cleanliness */
+.recharts-wrapper *:focus {
+  outline: none;
+}
