@@ -156,4 +156,50 @@ describe("App integration smoke tests", () => {
     expect(amortSwitch).toHaveAttribute("aria-checked", "false");
     expect(screen.queryByText(/Amort\. Regular \(/i)).not.toBeInTheDocument();
   });
+
+  it("exposes scenario export and imports a valid JSON scenarios bundle", async () => {
+    window.localStorage.clear();
+    render(<App />);
+    fireEvent.click(screen.getByRole("tab", { name: "Dados" }));
+
+    const exportAllBtn = screen.getByRole("button", { name: "Exportar todos os cenários" });
+    expect(exportAllBtn).toBeDisabled();
+
+    // Save one scenario to enable export
+    const nameInput = screen.getByLabelText("Nome do cenário para salvar");
+    fireEvent.change(nameInput, { target: { value: "Cenário Base" } });
+    fireEvent.click(screen.getByRole("button", { name: "Salvar" }));
+    expect(exportAllBtn).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Exportar cenário Cenário Base" })).toBeVisible();
+
+    // Import a bundle file
+    const bundlePayload = JSON.stringify({
+      format: "credimo-scenarios",
+      version: 1,
+      exportedAt: "2026-12-21T15:00:00.000Z",
+      scenarios: [
+        {
+          id: "imported-1",
+          name: "Cenário Importado",
+          createdAt: "2026-12-21T15:00:00.000Z",
+          updatedAt: "2026-12-21T15:00:00.000Z",
+          config: { propertyValue: 620000 },
+          viewMode: "total",
+        },
+      ],
+    });
+    const file = new File([bundlePayload], "credimo-cenarios.json", {
+      type: "application/json",
+    });
+    if (!file.text) {
+      Object.defineProperty(file, "text", { value: async () => bundlePayload });
+    }
+
+    const fileInput = screen.getByLabelText("Selecionar arquivo JSON de cenários");
+    fireEvent.change(fileInput, { target: { files: [file] } });
+
+    expect(await screen.findByText("1 cenário importado com sucesso.")).toBeInTheDocument();
+    expect(screen.getByText("Cenário Importado")).toBeInTheDocument();
+    expect(screen.getByText("Cenário Base")).toBeInTheDocument();
+  });
 });

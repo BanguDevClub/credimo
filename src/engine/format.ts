@@ -69,3 +69,13 @@ export function downloadCsv(
   link.click();
   URL.revokeObjectURL(url);
 }
+
+export function downloadJson(filename: string, jsonContent: string): void {
+  const blob = new Blob([jsonContent], { type: "application/json;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = filename;
+  link.click();
+  URL.revokeObjectURL(url);
+}

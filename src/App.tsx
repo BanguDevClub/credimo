@@ -22,6 +22,7 @@ import {
   deleteSavedScenario,
   loadSavedScenarios,
   mergeConfigWithDefaults,
+  mergeImportedScenarios,
   persistSavedScenarios,
   renameSavedScenario,
   updateSavedScenario,
@@ -202,6 +203,13 @@ export function App() {
     setActiveScenarioId((prev) => (prev === id ? null : prev));
   };
 
+  const handleImportScenarios = (incoming: SavedScenario[]) => {
+    setSavedScenarios((prev) => {
+      const { next } = mergeImportedScenarios(prev, incoming);
+      return next;
+    });
+  };
+
   const handleResetPreset = (presetId: string) => {
     const preset = PRESETS.find((p) => p.id === presetId);
     if (!preset) return;
@@ -357,6 +365,7 @@ export function App() {
           onCloneScenario={handleCloneScenario}
           onRenameScenario={handleRenameScenario}
           onDeleteScenario={handleDeleteScenario}
+          onImportScenarios={handleImportScenarios}
           activeTab={sidebarTab}
           onChangeTab={setSidebarTab}
           onChangeConfig={setConfig}

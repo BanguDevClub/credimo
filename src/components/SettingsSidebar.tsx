@@ -19,9 +19,20 @@ import {
 import { useRef, useState } from "react";
 import credimoData from "../data/credimo-data.json";
 import { getPresetColor } from "../engine/financing";
-import { formatBRL, formatCompactBRL, formatMonthsAsYears, formatPercent } from "../engine/format";
+import {
+  downloadJson,
+  formatBRL,
+  formatCompactBRL,
+  formatMonthsAsYears,
+  formatPercent,
+} from "../engine/format";
 import { getMipMonthlyPercentForAge } from "../engine/rates";
-import { mergeConfigWithDefaults } from "../engine/scenarios";
+import {
+  buildScenarioFilename,
+  mergeConfigWithDefaults,
+  parseImportedScenarios,
+  serializeScenariosExport,
+} from "../engine/scenarios";
 import type {
   ModalityOverride,
   ModalityPreset,
@@ -50,6 +61,7 @@ interface SettingsSidebarProps {
   onCloneScenario: (scenario: SavedScenario) => void;
   onRenameScenario: (id: string, nextName: string) => void;
   onDeleteScenario: (id: string) => void;
+  onImportScenarios: (scenarios: SavedScenario[]) => void;
   activeTab: SidebarTab;
   onChangeTab: (tab: SidebarTab) => void;
   onChangeConfig: (next: SimulationConfig) => void;
@@ -88,6 +100,7 @@ export function SettingsSidebar({
   onCloneScenario,
   onRenameScenario,
   onDeleteScenario,
+  onImportScenarios,
   activeTab,
   onChangeTab,
   onChangeConfig,
@@ -99,10 +112,15 @@ export function SettingsSidebar({
 }: SettingsSidebarProps) {
   const [expandedPresetId, setExpandedPresetId] = useState<string | null>("mcmv-faixa-3");
   const [importMessage, setImportMessage] = useState<string | null>(null);
+  const [scenarioFeedback, setScenarioFeedback] = useState<{
+    tone: "success" | "error";
+    text: string;
+  } | null>(null);
   const [newScenarioName, setNewScenarioName] = useState("");
   const [editingScenarioId, setEditingScenarioId] = useState<string | null>(null);
   const [editingScenarioName, setEditingScenarioName] = useState("");
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const scenariosFileInputRef = useRef<HTMLInputElement>(null);
 
   const downPaymentValue = config.propertyValue * (config.downPaymentPercent / 100);
   const currentMipRate = getMipMonthlyPercentForAge(
@@ -131,14 +149,52 @@ export function SettingsSidebar({
   }));
 
   const handleExportConfig = () => {
-    const json = JSON.stringify(config, null, 2);
-    const blob = new Blob([json], { type: "application/json;charset=utf-8" });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = "credimo-simulacao.json";
-    link.click();
-    URL.revokeObjectURL(url);
+    downloadJson("credimo-simulacao.json", JSON.stringify(config, null, 2));
+  };
+
+  const handleExportAllScenarios = () => {
+    if (savedScenarios.length === 0) return;
+    downloadJson(buildScenarioFilename(), serializeScenariosExport(savedScenarios));
+    setScenarioFeedback({
+      tone: "success",
+      text:
+        savedScenarios.length === 1
+          ? "1 cenário exportado em JSON."
+          : `${savedScenarios.length} cenários exportados em JSON.`,
+    });
+  };
+
+  const handleExportSingleScenario = (scenario: SavedScenario) => {
+    downloadJson(buildScenarioFilename(scenario.name), serializeScenariosExport([scenario]));
+    setScenarioFeedback({
+      tone: "success",
+      text: `Cenário "${scenario.name}" exportado.`,
+    });
+  };
+
+  const handleImportScenariosFile = async (file: File | undefined) => {
+    if (!file) return;
+    try {
+      const text = await file.text();
+      const parsed = parseImportedScenarios(text);
+      if (!parsed.ok) {
+        setScenarioFeedback({ tone: "error", text: parsed.error });
+        return;
+      }
+      onImportScenarios(parsed.scenarios);
+      setScenarioFeedback({
+        tone: "success",
+        text:
+          parsed.scenarios.length === 1
+            ? "1 cenário importado com sucesso."
+            : `${parsed.scenarios.length} cenários importados com sucesso.`,
+      });
+    } catch {
+      setScenarioFeedback({
+        tone: "error",
+        text: "Não foi possível ler o arquivo selecionado.",
+      });
+    }
   };
 
   const handleImportFile = async (file: File | undefined) => {
@@ -1321,6 +1377,51 @@ export function SettingsSidebar({
                   </button>
                 </form>
 
+                <div className="grid-2">
+                  <button
+                    type="button"
+                    className="btn btn-secondary btn-sm"
+                    disabled={savedScenarios.length === 0}
+                    onClick={handleExportAllScenarios}
+                    aria-label="Exportar todos os cenários"
+                  >
+                    <Download size={13} />
+                    <span>Exportar todos</span>
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-secondary btn-sm"
+                    onClick={() => scenariosFileInputRef.current?.click()}
+                    aria-label="Importar cenários"
+                  >
+                    <Upload size={13} />
+                    <span>Importar cenários</span>
+                  </button>
+                  <input
+                    ref={scenariosFileInputRef}
+                    type="file"
+                    accept="application/json,.json"
+                    aria-label="Selecionar arquivo JSON de cenários"
+                    className="sr-only"
+                    onChange={(e) => {
+                      void handleImportScenariosFile(e.target.files?.[0]);
+                      e.target.value = "";
+                    }}
+                  />
+                </div>
+                {scenarioFeedback ? (
+                  <span
+                    className="field-hint"
+                    role="status"
+                    style={{
+                      color: scenarioFeedback.tone === "error" ? "var(--danger)" : "var(--success)",
+                      fontWeight: 600,
+                    }}
+                  >
+                    {scenarioFeedback.text}
+                  </span>
+                ) : null}
+
                 {savedScenarios.length === 0 ? (
                   <span className="field-hint">
                     Nenhum cenário salvo ainda. Dê um nome acima para salvar sua simulação atual no
@@ -1452,6 +1553,15 @@ export function SettingsSidebar({
                             </button>
                             <button
                               type="button"
+                              className="btn btn-ghost btn-icon btn-sm"
+                              onClick={() => handleExportSingleScenario(scenario)}
+                              aria-label={`Exportar cenário ${scenario.name}`}
+                              title="Exportar cenário (JSON)"
+                            >
+                              <Download size={12} />
+                            </button>
+                            <button
+                              type="button"
                               className="btn btn-ghost btn-danger-ghost btn-icon btn-sm"
                               style={{ marginLeft: "auto" }}
                               onClick={() => onDeleteScenario(scenario.id)}
@@ -1471,7 +1581,7 @@ export function SettingsSidebar({
               <hr className="divider" />
 
               <div className="sidebar-section">
-                <h3 className="sidebar-section-title">Importar / Exportar JSON</h3>
+                <h3 className="sidebar-section-title">Configuração Atual (JSON)</h3>
                 <div className="callout">
                   Todas as constantes, faixas MCMV, taxas bancárias, médias ABAC, MIP/DFI, Selic,
                   TR, INCC e IR vêm do arquivo único{" "}
