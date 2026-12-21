@@ -129,4 +129,31 @@ describe("App integration smoke tests", () => {
     fireEvent.click(themeBtn);
     expect(document.documentElement.getAttribute("data-theme")).toBe("dark");
   });
+
+  it("toggles Detalhar amortização e FGTS cleanly and switches to Parcela when enabled from Total", () => {
+    render(<App />);
+
+    // Enable FGTS amortization first (used to trap the switch ON!)
+    fireEvent.click(screen.getByRole("switch", { name: "Usar FGTS na amortização" }));
+
+    // Open advanced filters while on Total mode
+    fireEvent.click(screen.getByRole("button", { name: /Filtros avançados/i }));
+    const amortSwitch = screen.getByRole("switch", { name: "Detalhar amortização e FGTS" });
+
+    // Must start OFF (not trapped ON by FGTS)
+    expect(amortSwitch).toHaveAttribute("aria-checked", "false");
+
+    // Enabling from Total mode switches to Parcela and shows breakdown legend
+    fireEvent.click(amortSwitch);
+    expect(amortSwitch).toHaveAttribute("aria-checked", "true");
+    expect(
+      screen.getByText("Parcela Mensal vs. Rendimento Líquido Mensal SELIC"),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/Amort\. Regular \(/i)).toBeInTheDocument();
+
+    // Toggling OFF must actually turn it OFF and hide the legend even with FGTS enabled
+    fireEvent.click(amortSwitch);
+    expect(amortSwitch).toHaveAttribute("aria-checked", "false");
+    expect(screen.queryByText(/Amort\. Regular \(/i)).not.toBeInTheDocument();
+  });
 });

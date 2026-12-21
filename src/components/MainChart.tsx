@@ -30,6 +30,7 @@ import { Switch } from "./ui/Switch";
 
 interface MainChartProps {
   mode: ViewMode;
+  onChangeMode: (next: ViewMode) => void;
   visibleModalities: readonly ModalityResult[];
   selicResult: SelicResult;
   maxHorizon: number;
@@ -122,6 +123,7 @@ const COMP_COLORS = {
 
 export function MainChart({
   mode,
+  onChangeMode,
   visibleModalities,
   selicResult,
   maxHorizon,
@@ -137,11 +139,9 @@ export function MainChart({
   const clampedStart = Math.max(1, Math.min(timeRange.startMonth, maxHorizon));
   const clampedEnd = Math.max(clampedStart, Math.min(timeRange.endMonth, maxHorizon));
 
-  const hasRefAmortExtras =
-    (referenceModality?.totalFgtsAmortization ?? 0) > 0 ||
-    (referenceModality?.totalExtraAmortization ?? 0) > 0;
+  const isRefFinancing = referenceModality?.preset.kind === "financing";
   const showAmortBars =
-    mode === "installment" && (filters.showAmortizationBreakdown || hasRefAmortExtras);
+    mode === "installment" && filters.showAmortizationBreakdown && isRefFinancing;
 
   // Build points for Total and Installment modes
   const chartData = useMemo(() => {
@@ -662,11 +662,20 @@ export function MainChart({
             />
             <Switch
               label="Detalhar amortização e FGTS"
-              description="Mostra barras de amortização regular, extra e FGTS no modo Parcela"
-              checked={filters.showAmortizationBreakdown || hasRefAmortExtras}
-              onChange={(checked) =>
-                onChangeFilters({ ...filters, showAmortizationBreakdown: checked })
+              description={
+                !isRefFinancing
+                  ? "Requer modalidade de referência de financiamento (não consórcio)"
+                  : mode !== "installment"
+                    ? "Alterna para o modo Parcela e mostra barras de amortização, extra e FGTS"
+                    : "Mostra barras de amortização regular, extra e FGTS no gráfico"
               }
+              checked={filters.showAmortizationBreakdown}
+              onChange={(checked) => {
+                onChangeFilters({ ...filters, showAmortizationBreakdown: checked });
+                if (checked && mode !== "installment") {
+                  onChangeMode("installment");
+                }
+              }}
             />
           </div>
         ) : null}

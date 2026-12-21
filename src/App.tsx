@@ -310,6 +310,7 @@ export function App() {
 
           <MainChart
             mode={viewMode}
+            onChangeMode={setViewMode}
             visibleModalities={visibleModalities}
             selicResult={selicResult}
             maxHorizon={maxHorizon}
