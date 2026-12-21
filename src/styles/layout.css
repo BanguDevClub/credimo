@@ -234,6 +234,8 @@
     padding: var(--space-3) var(--space-5);
     background: var(--bg-inset);
     border-bottom: 1px solid var(--border-subtle);
+    min-width: 0;
+    max-width: 100%;
   }
 
   .chart-toolbar-row {
@@ -242,6 +244,8 @@
     justify-content: space-between;
     gap: var(--space-3);
     flex-wrap: wrap;
+    min-width: 0;
+    max-width: 100%;
   }
 
   .chip-group {
@@ -252,7 +256,18 @@
     border: 0;
     padding: 0;
     margin: 0;
+    min-width: 0;
     min-inline-size: 0;
+    max-width: 100%;
+  }
+
+  .chip-scroll {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    flex-wrap: wrap;
+    min-width: 0;
+    max-width: 100%;
   }
 
   .range-box {
@@ -1058,21 +1073,35 @@
     }
 
     .chart-toolbar-row .chip-group {
+      display: block;
+      width: 100%;
+      max-width: 100%;
+      min-width: 0;
+      min-inline-size: 0;
+      overflow: hidden;
+    }
+
+    .chart-toolbar-row .chip-scroll {
+      width: 100%;
+      max-width: 100%;
+      min-width: 0;
       flex-wrap: nowrap;
       overflow-x: auto;
       -webkit-overflow-scrolling: touch;
       scrollbar-width: none;
+      gap: 0.35rem;
       padding-bottom: 2px;
     }
 
-    .chart-toolbar-row .chip-group::-webkit-scrollbar {
+    .chart-toolbar-row .chip-scroll::-webkit-scrollbar {
       display: none;
     }
 
     .chart-toolbar-row .chip {
       flex-shrink: 0;
-      height: 32px;
-      padding: 0 0.7rem;
+      height: 30px;
+      padding: 0 0.62rem;
+      font-size: 0.72rem;
     }
 
     .chart-area {

@@ -556,41 +556,45 @@ export function MainChart({
       <div className="chart-toolbar">
         <div className="chart-toolbar-row">
           <fieldset className="chip-group" aria-label="Recortes de tempo">
-            {TIME_PRESETS.map((tp) => (
-              <button
-                key={tp.key}
-                type="button"
-                className="chip"
-                aria-pressed={timeRange.preset === tp.key}
-                onClick={() => applyTimePreset(tp.key, tp.months)}
-              >
-                {tp.label}
-              </button>
-            ))}
+            <div className="chip-scroll">
+              {TIME_PRESETS.map((tp) => (
+                <button
+                  key={tp.key}
+                  type="button"
+                  className="chip"
+                  aria-pressed={timeRange.preset === tp.key}
+                  onClick={() => applyTimePreset(tp.key, tp.months)}
+                >
+                  {tp.label}
+                </button>
+              ))}
+            </div>
           </fieldset>
 
           <fieldset className="chip-group" aria-label="Filtrar por grupo">
-            {GROUP_LABELS.map((g) => (
-              <button
-                key={g.key}
-                type="button"
-                className="chip"
-                aria-pressed={filters.activeGroups[g.key]}
-                onClick={() => toggleGroup(g.key)}
-              >
-                {g.label}
-              </button>
-            ))}
-            {mode !== "composition" ? (
-              <button
-                type="button"
-                className="chip chip-selic"
-                aria-pressed={filters.showSelic}
-                onClick={() => onChangeFilters({ ...filters, showSelic: !filters.showSelic })}
-              >
-                SELIC
-              </button>
-            ) : null}
+            <div className="chip-scroll">
+              {GROUP_LABELS.map((g) => (
+                <button
+                  key={g.key}
+                  type="button"
+                  className="chip"
+                  aria-pressed={filters.activeGroups[g.key]}
+                  onClick={() => toggleGroup(g.key)}
+                >
+                  {g.label}
+                </button>
+              ))}
+              {mode !== "composition" ? (
+                <button
+                  type="button"
+                  className="chip chip-selic"
+                  aria-pressed={filters.showSelic}
+                  onClick={() => onChangeFilters({ ...filters, showSelic: !filters.showSelic })}
+                >
+                  SELIC
+                </button>
+              ) : null}
+            </div>
           </fieldset>
         </div>
 
