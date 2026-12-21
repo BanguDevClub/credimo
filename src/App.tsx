@@ -339,6 +339,7 @@ export function App() {
           <EquationsPanel config={config} />
 
           <MonthlyTable
+            config={config}
             allModalities={allModalities}
             selicResult={selicResult}
             selectedId={filters.selectedTableModalityId}

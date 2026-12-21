@@ -1,12 +1,13 @@
 import { Download, FileImage, FileText, Search, TableProperties } from "lucide-react";
 import { useMemo, useState } from "react";
-import { downloadTablePdf, downloadTablePng } from "../engine/exportTable";
+import { buildExportMetadata, downloadTablePdf, downloadTablePng } from "../engine/exportTable";
 import { downloadCsv, formatBRL, formatPercent } from "../engine/format";
-import type { ModalityResult, SelicResult } from "../types/simulation";
+import type { ModalityResult, SelicResult, SimulationConfig } from "../types/simulation";
 import { CustomSelect, type SelectOption } from "./ui/CustomSelect";
 import { SegmentedControl } from "./ui/SegmentedControl";
 
 interface MonthlyTableProps {
+  config: SimulationConfig;
   allModalities: readonly ModalityResult[];
   selicResult: SelicResult;
   selectedId: string;
@@ -32,6 +33,7 @@ interface UnifiedRow {
 }
 
 export function MonthlyTable({
+  config,
   allModalities,
   selicResult,
   selectedId,
@@ -374,6 +376,7 @@ export function MonthlyTable({
     try {
       const { fileSlug, title, subtitle, dateStr } = buildExportMeta();
       const { formatted, highlightRowIndexes } = formatTableRowsForExport(filteredRows);
+      const metadata = buildExportMetadata({ config, modality, selicResult, isSelic });
       downloadTablePdf({
         filename: `credimo-${fileSlug}-${granularity}.pdf`,
         title,
@@ -381,6 +384,7 @@ export function MonthlyTable({
         note: `Gerado em ${dateStr} · ${filteredRows.length} registros`,
         headers,
         rows: formatted,
+        metadata,
         highlightRowIndexes,
       });
       setExportStatus("PDF exportado.");
@@ -394,6 +398,7 @@ export function MonthlyTable({
       const { fileSlug, title, subtitle, dateStr } = buildExportMeta();
       const targetRows = filteredRows.length <= 120 ? filteredRows : displayedRows;
       const { formatted, highlightRowIndexes } = formatTableRowsForExport(targetRows);
+      const metadata = buildExportMetadata({ config, modality, selicResult, isSelic });
       const isDark = document.documentElement.getAttribute("data-theme") === "dark";
       await downloadTablePng({
         filename: `credimo-${fileSlug}-${granularity}.png`,
@@ -405,6 +410,7 @@ export function MonthlyTable({
             : `Gerado em ${dateStr} · ${targetRows.length} registros`,
         headers,
         rows: formatted,
+        metadata,
         highlightRowIndexes,
         theme: isDark ? "dark" : "light",
       });

@@ -1,9 +1,20 @@
+import credimoData from "../data/credimo-data.json";
+import type { ModalityResult, SelicResult, SimulationConfig } from "../types/simulation";
+import { formatBRL, formatMonthsAsYears, formatPercent } from "./format";
+import { getMipMonthlyPercentForAge } from "./rates";
+
+export interface ExportMetaItem {
+  label: string;
+  value: string;
+}
+
 export interface TableExportPayload {
   filename: string;
   title: string;
   subtitle: string;
   headers: string[];
   rows: string[][];
+  metadata?: ExportMetaItem[];
   highlightRowIndexes?: ReadonlySet<number>;
   note?: string;
   footerText?: string;
@@ -11,6 +22,175 @@ export interface TableExportPayload {
 }
 
 const DEFAULT_FOOTER = "Credimo · github.com/BanguDevClub/credimo";
+
+/**
+ * Monta os parâmetros e constantes relevantes para cada tipo de exportação
+ * (Financiamento, Consórcio ou Rendimento SELIC).
+ */
+export function buildExportMetadata(params: {
+  config: SimulationConfig;
+  modality?: ModalityResult;
+  selicResult: SelicResult;
+  isSelic: boolean;
+}): ExportMetaItem[] {
+  const { config, modality, selicResult, isSelic } = params;
+
+  if (isSelic) {
+    const contributionModeLabel =
+      config.selic.contributionMode === "mirror"
+        ? "Espelha parcela"
+        : config.selic.contributionMode === "rent_diff"
+          ? `Aluguel − parcela (${formatBRL(config.selic.monthlyRent)})`
+          : `Fixo ${formatBRL(config.selic.fixedMonthlyDeposit)}`;
+
+    return [
+      { label: "Modalidade de referência", value: selicResult.referenceModalityName },
+      { label: "Aporte inicial", value: formatBRL(selicResult.initialDeposit) },
+      {
+        label: "Taxa Selic base",
+        value: `${formatPercent(config.selic.annualRatePercent)} a.a. (${formatPercent(config.selic.percentOfSelic, 0)}%)`,
+      },
+      {
+        label: "Taxa efetiva",
+        value: `${formatPercent(selicResult.effectiveAnnualRatePercent)} a.a. · ${formatPercent(selicResult.effectiveMonthlyRatePercent, 3)} a.m.`,
+      },
+      {
+        label: "Custódia B3",
+        value: config.selic.applyCustodyFee
+          ? `${formatPercent(config.selic.custodyFeeAnnualPercent)} a.a. (> ${formatBRL(config.selic.custodyExemptionLimit)})`
+          : "Desativada",
+      },
+      {
+        label: "IR regressivo",
+        value: `22,5% a 15,0% · efet. ${formatPercent(selicResult.finalEffectiveIrPercent, 1)}`,
+      },
+      {
+        label: "Aportes mensais",
+        value: config.selic.enableMonthlyContributions ? contributionModeLabel : "Desativados",
+      },
+      {
+        label: "Pagar parcela c/ rend.",
+        value: selicResult.payInstallmentFromYield
+          ? selicResult.allowPrincipalDrawdown
+            ? "Sim (usa principal)"
+            : "Sim (só rendimento)"
+          : "Não",
+      },
+      { label: "Principal investido", value: formatBRL(selicResult.finalPrincipalInvested) },
+      {
+        label: "Custódia + IR acum.",
+        value: formatBRL(selicResult.finalCustodyFees + selicResult.finalIrProvision),
+      },
+      { label: "Rend. líquido final", value: formatBRL(selicResult.finalNetYield) },
+      { label: "Saldo líquido final", value: formatBRL(selicResult.finalNetBalance) },
+    ];
+  }
+
+  if (!modality) return [];
+
+  if (modality.preset.kind === "consortium") {
+    const c = config.consortium;
+    return [
+      { label: "Carta / Imóvel", value: formatBRL(config.propertyValue) },
+      { label: "Regime", value: modality.regime },
+      {
+        label: "Prazo",
+        value: `${modality.effectiveTermMonths} m (${formatMonthsAsYears(modality.effectiveTermMonths)})`,
+      },
+      {
+        label: "Indexador INCC",
+        value: `${formatPercent(config.inccAnnualPercent)} a.a. (${c.correctionMode === "annual" ? "anual" : "mensal"})`,
+      },
+      { label: "Taxa adm. total", value: `${formatPercent(c.adminFeeTotalPercent)} total` },
+      {
+        label: "Fundo de reserva",
+        value: `${formatPercent(c.reserveFundPercent)}${c.returnReserveFundAtEnd ? " (devolvido)" : ""}`,
+      },
+      { label: "Seguro prestamista", value: `${formatPercent(c.insuranceMonthlyPercent, 3)} a.m.` },
+      {
+        label: "Lance",
+        value:
+          c.bidPercent > 0
+            ? `${formatPercent(c.bidPercent, 1)} (${c.bidType === "own" ? "próprio" : "embutido"})`
+            : "Sem lance",
+      },
+      {
+        label: "Contemplação est.",
+        value: `Mês ${c.contemplationMonth} (${c.bidStrategy === "reduce_term" ? "red. prazo" : "red. parcela"})`,
+      },
+      { label: "CET estimado", value: `${formatPercent(modality.estimatedCetAnnualPercent)} a.a.` },
+      {
+        label: "Total seguros + taxas",
+        value: formatBRL(modality.totalInsurance + modality.totalFees),
+      },
+      { label: "Total pago", value: formatBRL(modality.totalPaid) },
+    ];
+  }
+
+  // Financiamento (MCMV, Pró-Cotista FGTS, Bancos)
+  const override = config.overrides[modality.preset.id];
+  const monthlyAdminFee = override?.monthlyAdminFee ?? modality.preset.monthlyAdminFee;
+  const mipPercent = getMipMonthlyPercentForAge(
+    config.borrowerAge,
+    credimoData.mipAgeBrackets,
+    config.customMipMonthlyPercent,
+  );
+  const items: ExportMetaItem[] = [
+    { label: "Valor do imóvel", value: formatBRL(config.propertyValue) },
+    {
+      label: "Entrada",
+      value: `${formatBRL(modality.downPaymentAmount)} (${formatPercent(config.downPaymentPercent, 1)})`,
+    },
+    {
+      label: "Financiado",
+      value:
+        modality.subsidyApplied > 0
+          ? `${formatBRL(modality.financedAmount)} (subs. ${formatBRL(modality.subsidyApplied)})`
+          : formatBRL(modality.financedAmount),
+    },
+    {
+      label: "Regime / Sistema",
+      value: `${modality.regime} · ${config.amortizationSystem}`,
+    },
+    {
+      label: "Juros",
+      value: `${formatPercent(modality.annualInterestPercent)} a.a. (${config.rateConvention === "nominal" ? "nom. ÷ 12" : "efet."})`,
+    },
+    { label: "Indexador TR", value: `${formatPercent(config.trAnnualPercent)} a.a.` },
+    { label: "CET estimado", value: `${formatPercent(modality.estimatedCetAnnualPercent)} a.a.` },
+    {
+      label: "Prazo",
+      value: `${modality.effectiveTermMonths} m (${formatMonthsAsYears(modality.effectiveTermMonths)})`,
+    },
+    {
+      label: "Seguro MIP",
+      value: config.useAgeBasedMip
+        ? `${formatPercent(mipPercent, 4)} a.m. (${config.borrowerAge} anos)`
+        : `${formatPercent(config.customMipMonthlyPercent, 4)} a.m. (fixo)`,
+    },
+    { label: "Seguro DFI", value: `${formatPercent(config.dfiMonthlyPercent, 4)} a.m.` },
+    { label: "Tarifa adm. mensal", value: formatBRL(monthlyAdminFee) },
+    {
+      label: "Tarifas iniciais",
+      value: `${formatBRL(modality.upfrontFees)}${config.includeUpfrontFeesInTotal ? " (no total)" : " (à parte)"}`,
+    },
+  ];
+
+  if (config.extraAmortizationMonthly > 0) {
+    items.push({
+      label: "Amort. extra mensal",
+      value: `${formatBRL(config.extraAmortizationMonthly)} (${config.extraAmortizationMode === "reduce_term" ? "red. prazo" : "red. parcela"})`,
+    });
+  }
+  if (config.fgts.enabled && modality.totalFgtsAmortization > 0) {
+    items.push({
+      label: "FGTS utilizado",
+      value: `${formatBRL(modality.totalFgtsAmortization)} (${config.fgts.mode === "balance_24m" ? `a cada ${config.fgts.intervalMonths}m` : "mensal 80%"})`,
+    });
+  }
+
+  return items;
+}
 
 /**
  * Converte string UTF-16 para bytes WinAnsiEncoding (Windows-1252) usado nas fontes
@@ -111,9 +291,17 @@ export function buildTablePdfBytes(payload: TableExportPayload): Uint8Array {
 
   const headerRowHeight = 20;
   const dataRowHeight = 15.5;
-  const titleBlockHeight = 46;
+  const titleBlockHeight = payload.note ? 48 : 38;
   const tableFontSize = 7.4;
   const headerFontSize = 7.2;
+
+  const metadata = payload.metadata ?? [];
+  const metaCols = 4;
+  const metaRowCount = metadata.length > 0 ? Math.ceil(metadata.length / metaCols) : 0;
+  const metaRowHeight = 24;
+  const metaPaddingY = 8;
+  const metaBoxHeight = metaRowCount > 0 ? metaRowCount * metaRowHeight + metaPaddingY * 2 + 12 : 0;
+  const metaGapAfter = metaBoxHeight > 0 ? 10 : 0;
 
   const colWidths = computePdfColumnWidths(
     payload.headers,
@@ -128,20 +316,41 @@ export function buildTablePdfBytes(payload: TableExportPayload): Uint8Array {
     cursorX += w;
   }
 
-  const rowsPerPage = Math.max(
-    1,
-    Math.floor(
-      (pageHeight - marginTop - marginBottom - titleBlockHeight - headerRowHeight) / dataRowHeight,
-    ),
-  );
-  const totalPages = Math.max(1, Math.ceil(payload.rows.length / rowsPerPage));
-  const footerText = payload.footerText ?? DEFAULT_FOOTER;
+  const firstPageAvailable =
+    pageHeight -
+    marginTop -
+    marginBottom -
+    titleBlockHeight -
+    metaBoxHeight -
+    metaGapAfter -
+    headerRowHeight;
+  const nextPageAvailable =
+    pageHeight - marginTop - marginBottom - titleBlockHeight - headerRowHeight;
+  const rowsFirstPage = Math.max(1, Math.floor(firstPageAvailable / dataRowHeight));
+  const rowsNextPage = Math.max(1, Math.floor(nextPageAvailable / dataRowHeight));
 
+  const pageRanges: Array<{ start: number; end: number }> = [];
+  if (payload.rows.length === 0) {
+    pageRanges.push({ start: 0, end: 0 });
+  } else {
+    let cursor = 0;
+    const firstEnd = Math.min(payload.rows.length, rowsFirstPage);
+    pageRanges.push({ start: 0, end: firstEnd });
+    cursor = firstEnd;
+    while (cursor < payload.rows.length) {
+      const nextEnd = Math.min(payload.rows.length, cursor + rowsNextPage);
+      pageRanges.push({ start: cursor, end: nextEnd });
+      cursor = nextEnd;
+    }
+  }
+
+  const totalPages = pageRanges.length;
+  const footerText = payload.footerText ?? DEFAULT_FOOTER;
   const pageStreams: string[] = [];
 
   for (let pageIdx = 0; pageIdx < totalPages; pageIdx += 1) {
-    const startRow = pageIdx * rowsPerPage;
-    const endRow = Math.min(payload.rows.length, startRow + rowsPerPage);
+    const range = pageRanges[pageIdx] ?? { start: 0, end: 0 };
+    const isFirstPage = pageIdx === 0;
     const cmds: string[] = [];
 
     // Faixa superior institucional
@@ -164,8 +373,50 @@ export function buildTablePdfBytes(payload: TableExportPayload): Uint8Array {
       );
     }
 
+    let tableTopY = pageHeight - marginTop - titleBlockHeight;
+
+    // Bloco de parâmetros e constantes apenas na 1ª página
+    if (isFirstPage && metaBoxHeight > 0) {
+      const boxBottomY = tableTopY - metaBoxHeight;
+      cmds.push("0.953 0.965 0.98 rg"); // #F3F6FA
+      cmds.push(
+        `${marginX} ${boxBottomY.toFixed(2)} ${usableWidth.toFixed(2)} ${metaBoxHeight.toFixed(2)} re f`,
+      );
+      cmds.push("0.765 0.808 0.867 RG 0.6 w");
+      cmds.push(
+        `${marginX} ${boxBottomY.toFixed(2)} ${usableWidth.toFixed(2)} ${metaBoxHeight.toFixed(2)} re S`,
+      );
+
+      // Cabeçalho do bloco
+      cmds.push("0.059 0.298 0.506 rg");
+      cmds.push(
+        `BT /F2 7.2 Tf ${(marginX + 8).toFixed(2)} ${(tableTopY - 13).toFixed(2)} Td ${pdfText("PARAMETROS E CONSTANTES DA SIMULACAO")} Tj ET`,
+      );
+
+      const metaColWidth = (usableWidth - 16) / metaCols;
+      for (let i = 0; i < metadata.length; i += 1) {
+        const item = metadata[i];
+        if (!item) continue;
+        const mr = Math.floor(i / metaCols);
+        const mc = i % metaCols;
+        const mx = marginX + 8 + mc * metaColWidth;
+        const my = tableTopY - 26 - mr * metaRowHeight;
+
+        const labelText = truncateToWidth(item.label, metaColWidth - 8, 6.4, false);
+        const valText = truncateToWidth(item.value, metaColWidth - 8, 7.6, true);
+
+        cmds.push("0.278 0.333 0.412 rg");
+        cmds.push(`BT /F1 6.4 Tf ${mx.toFixed(2)} ${my.toFixed(2)} Td ${pdfText(labelText)} Tj ET`);
+        cmds.push("0.059 0.09 0.165 rg");
+        cmds.push(
+          `BT /F2 7.6 Tf ${mx.toFixed(2)} ${(my - 9.5).toFixed(2)} Td ${pdfText(valText)} Tj ET`,
+        );
+      }
+
+      tableTopY = boxBottomY - metaGapAfter;
+    }
+
     // Cabeçalho da tabela
-    const tableTopY = pageHeight - marginTop - titleBlockHeight;
     cmds.push("0.922 0.941 0.965 rg"); // #EBF0F6
     cmds.push(
       `${marginX} ${(tableTopY - headerRowHeight).toFixed(2)} ${usableWidth.toFixed(2)} ${headerRowHeight} re f`,
@@ -191,9 +442,9 @@ export function buildTablePdfBytes(payload: TableExportPayload): Uint8Array {
     }
 
     // Linhas de dados
-    for (let r = startRow; r < endRow; r += 1) {
+    for (let r = range.start; r < range.end; r += 1) {
       const rowData = payload.rows[r] ?? [];
-      const localIdx = r - startRow;
+      const localIdx = r - range.start;
       const rowBottomY = tableTopY - headerRowHeight - (localIdx + 1) * dataRowHeight;
       const isHighlighted = payload.highlightRowIndexes?.has(r) ?? false;
 
@@ -349,8 +600,8 @@ export function downloadTablePng(payload: TableExportPayload): Promise<void> {
     const isDark = payload.theme === "dark";
     const palette = isDark
       ? {
-          bg: "#0B1120",
           surface: "#11192B",
+          metaBg: "#162035",
           headerBg: "#1B263D",
           stripe: "#141F35",
           border: "#2A3A57",
@@ -361,8 +612,8 @@ export function downloadTablePng(payload: TableExportPayload): Promise<void> {
           highlightText: "#4ADE80",
         }
       : {
-          bg: "#F3F6FA",
           surface: "#FFFFFF",
+          metaBg: "#F3F6FA",
           headerBg: "#EBF0F6",
           stripe: "#F8FAFC",
           border: "#CBD5E1",
@@ -376,6 +627,12 @@ export function downloadTablePng(payload: TableExportPayload): Promise<void> {
     const padX = 28;
     const padTop = 26;
     const titleH = payload.note ? 66 : 52;
+    const metadata = payload.metadata ?? [];
+    const metaCols = 4;
+    const metaRowCount = metadata.length > 0 ? Math.ceil(metadata.length / metaCols) : 0;
+    const metaRowH = 38;
+    const metaBoxH = metaRowCount > 0 ? metaRowCount * metaRowH + 34 : 0;
+    const metaGap = metaBoxH > 0 ? 14 : 0;
     const headerH = 34;
     const rowH = 26;
     const footerH = 30;
@@ -394,14 +651,18 @@ export function downloadTablePng(payload: TableExportPayload): Promise<void> {
       return Math.max(c === 0 ? 84 : 96, Math.ceil(maxW) + 22);
     });
 
-    const tableWidth = colWidths.reduce((s, w) => s + w, 0);
-    const width = Math.max(760, tableWidth + padX * 2);
+    const tableWidth = Math.max(
+      880,
+      colWidths.reduce((s, w) => s + w, 0),
+    );
+    const width = tableWidth + padX * 2;
     const maxCanvasHeight = 14000;
-    const rawHeight = padTop + titleH + headerH + payload.rows.length * rowH + footerH + 14;
+    const rawHeight =
+      padTop + titleH + metaBoxH + metaGap + headerH + payload.rows.length * rowH + footerH + 14;
     const height = Math.min(maxCanvasHeight, rawHeight);
     const maxRows = Math.max(
       1,
-      Math.floor((height - padTop - titleH - headerH - footerH - 14) / rowH),
+      Math.floor((height - padTop - titleH - metaBoxH - metaGap - headerH - footerH - 14) / rowH),
     );
     const visibleRows = payload.rows.slice(0, maxRows);
 
@@ -434,8 +695,49 @@ export function downloadTablePng(payload: TableExportPayload): Promise<void> {
       ctx.fillText(payload.note, padX, padTop + 44);
     }
 
+    let tableTop = padTop + titleH;
+
+    // Bloco de parâmetros e constantes
+    if (metaBoxH > 0) {
+      ctx.fillStyle = palette.metaBg;
+      ctx.fillRect(padX, tableTop, tableWidth, metaBoxH);
+      ctx.strokeStyle = palette.border;
+      ctx.lineWidth = 1;
+      ctx.strokeRect(padX, tableTop, tableWidth, metaBoxH);
+
+      ctx.fillStyle = palette.accent;
+      ctx.font = `700 10.5px ${fontFamily}`;
+      ctx.textAlign = "left";
+      ctx.textBaseline = "top";
+      ctx.fillText("PARÂMETROS E CONSTANTES DA SIMULAÇÃO", padX + 14, tableTop + 10);
+
+      const metaColW = (tableWidth - 28) / metaCols;
+      for (let i = 0; i < metadata.length; i += 1) {
+        const item = metadata[i];
+        if (!item) continue;
+        const mr = Math.floor(i / metaCols);
+        const mc = i % metaCols;
+        const mx = padX + 14 + mc * metaColW;
+        const my = tableTop + 30 + mr * metaRowH;
+
+        ctx.fillStyle = palette.muted;
+        ctx.font = `500 10.5px ${fontFamily}`;
+        ctx.fillText(item.label, mx, my, metaColW - 12);
+
+        ctx.fillStyle = palette.text;
+        ctx.font = `700 12px ${monoFamily}`;
+        ctx.fillText(item.value, mx, my + 14, metaColW - 12);
+      }
+
+      tableTop += metaBoxH + metaGap;
+    }
+
+    // Ajusta largura proporcional das colunas se tableWidth foi expandido pelo mínimo
+    const rawTotal = colWidths.reduce((s, w) => s + w, 0);
+    const colScale = rawTotal > 0 ? tableWidth / rawTotal : 1;
+    const scaledCols = colWidths.map((w) => w * colScale);
+
     // Cabeçalho da tabela
-    const tableTop = padTop + titleH;
     ctx.fillStyle = palette.headerBg;
     ctx.fillRect(padX, tableTop, tableWidth, headerH);
     ctx.strokeStyle = palette.border;
@@ -450,7 +752,7 @@ export function downloadTablePng(payload: TableExportPayload): Promise<void> {
     ctx.textBaseline = "middle";
     let x = padX;
     for (let c = 0; c < payload.headers.length; c += 1) {
-      const cw = colWidths[c] ?? 96;
+      const cw = scaledCols[c] ?? 96;
       const h = payload.headers[c] ?? "";
       if (c === 0) {
         ctx.textAlign = "left";
@@ -485,7 +787,7 @@ export function downloadTablePng(payload: TableExportPayload): Promise<void> {
 
       let cx = padX;
       for (let c = 0; c < payload.headers.length; c += 1) {
-        const cw = colWidths[c] ?? 96;
+        const cw = scaledCols[c] ?? 96;
         const val = row[c] ?? "";
         const isBold = c === 0 || isHighlighted || c >= payload.headers.length - 2;
         ctx.font = `${isBold ? 700 : 500} 11.5px ${monoFamily}`;
