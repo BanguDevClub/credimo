@@ -202,4 +202,11 @@ describe("App integration smoke tests", () => {
     expect(screen.getByText("Cenário Importado")).toBeInTheDocument();
     expect(screen.getByText("Cenário Base")).toBeInTheDocument();
   });
+
+  it("exposes CSV, PNG, and PDF export buttons on the monthly table", () => {
+    render(<App />);
+    expect(screen.getByRole("button", { name: "Exportar tabela em CSV" })).toBeVisible();
+    expect(screen.getByRole("button", { name: "Exportar tabela em PNG" })).toBeVisible();
+    expect(screen.getByRole("button", { name: "Exportar tabela em PDF" })).toBeVisible();
+  });
 });

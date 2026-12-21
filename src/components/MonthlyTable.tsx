@@ -1,5 +1,6 @@
-import { Download, Search, TableProperties } from "lucide-react";
+import { Download, FileImage, FileText, Search, TableProperties } from "lucide-react";
 import { useMemo, useState } from "react";
+import { downloadTablePdf, downloadTablePng } from "../engine/exportTable";
 import { downloadCsv, formatBRL, formatPercent } from "../engine/format";
 import type { ModalityResult, SelicResult } from "../types/simulation";
 import { CustomSelect, type SelectOption } from "./ui/CustomSelect";
@@ -41,6 +42,7 @@ export function MonthlyTable({
   const [limit, setLimit] = useState<RowLimit>("60");
   const [query, setQuery] = useState("");
   const [pageOffset, setPageOffset] = useState(0);
+  const [exportStatus, setExportStatus] = useState<string | null>(null);
 
   const options: SelectOption[] = useMemo(() => {
     const list: SelectOption[] = allModalities.map((m) => ({
@@ -319,8 +321,40 @@ export function MonthlyTable({
     }
   };
 
-  const handleExportCsv = () => {
+  const formatTableRowsForExport = (rows: readonly UnifiedRow[]) => {
+    const highlightRowIndexes = new Set<number>();
+    const formatted = rows.map((r, idx) => {
+      if (r.isCrossover) highlightRowIndexes.add(idx);
+      return [
+        r.label,
+        formatBRL(r.col1),
+        formatBRL(r.col2),
+        formatBRL(r.col3),
+        formatBRL(r.col4),
+        formatBRL(r.col5),
+        isSelic ? formatPercent(r.col6, 1) : formatBRL(r.col6),
+        formatBRL(r.col7),
+        formatBRL(r.col8 ?? 0),
+      ];
+    });
+    return { formatted, highlightRowIndexes };
+  };
+
+  const buildExportMeta = () => {
     const fileSlug = isSelic ? "selic" : (modality?.preset.id ?? "simulacao");
+    const periodLabel = granularity === "monthly" ? "Mês a Mês" : "Ano a Ano";
+    const title = isSelic
+      ? `Credimo — SELIC (${periodLabel})`
+      : `Credimo — ${modality?.preset.name ?? "Simulação"} (${periodLabel})`;
+    const subtitle = isSelic
+      ? `Evolução de aportes, custódia B3 e IR regressivo · Ref.: ${selicResult.referenceModalityName}`
+      : `${modality?.preset.institution ?? ""} · ${modality?.effectiveTermMonths ?? 0} parcelas · ${formatPercent(modality?.annualInterestPercent ?? 0)} a.a.`;
+    const dateStr = new Date().toLocaleDateString("pt-BR");
+    return { fileSlug, title, subtitle, dateStr };
+  };
+
+  const handleExportCsv = () => {
+    const { fileSlug } = buildExportMeta();
     const csvRows = allRows.map((r) => [
       r.label,
       r.col1.toFixed(2).replace(".", ","),
@@ -333,6 +367,51 @@ export function MonthlyTable({
       (r.col8 ?? 0).toFixed(2).replace(".", ","),
     ]);
     downloadCsv(`credimo-${fileSlug}-${granularity}.csv`, headers, csvRows);
+    setExportStatus("CSV exportado.");
+  };
+
+  const handleExportPdf = () => {
+    try {
+      const { fileSlug, title, subtitle, dateStr } = buildExportMeta();
+      const { formatted, highlightRowIndexes } = formatTableRowsForExport(filteredRows);
+      downloadTablePdf({
+        filename: `credimo-${fileSlug}-${granularity}.pdf`,
+        title,
+        subtitle,
+        note: `Gerado em ${dateStr} · ${filteredRows.length} registros`,
+        headers,
+        rows: formatted,
+        highlightRowIndexes,
+      });
+      setExportStatus("PDF exportado.");
+    } catch {
+      setExportStatus("Não foi possível gerar o PDF.");
+    }
+  };
+
+  const handleExportPng = async () => {
+    try {
+      const { fileSlug, title, subtitle, dateStr } = buildExportMeta();
+      const targetRows = filteredRows.length <= 120 ? filteredRows : displayedRows;
+      const { formatted, highlightRowIndexes } = formatTableRowsForExport(targetRows);
+      const isDark = document.documentElement.getAttribute("data-theme") === "dark";
+      await downloadTablePng({
+        filename: `credimo-${fileSlug}-${granularity}.png`,
+        title,
+        subtitle,
+        note:
+          targetRows.length < filteredRows.length
+            ? `Gerado em ${dateStr} · Exibindo ${targetRows.length} de ${filteredRows.length} registros (use PDF/CSV para série completa)`
+            : `Gerado em ${dateStr} · ${targetRows.length} registros`,
+        headers,
+        rows: formatted,
+        highlightRowIndexes,
+        theme: isDark ? "dark" : "light",
+      });
+      setExportStatus("PNG exportado.");
+    } catch {
+      setExportStatus("Não foi possível gerar o PNG.");
+    }
   };
 
   return (
@@ -378,10 +457,40 @@ export function MonthlyTable({
             ]}
           />
 
-          <button type="button" className="btn btn-secondary btn-sm" onClick={handleExportCsv}>
-            <Download size={13} />
-            <span>CSV</span>
-          </button>
+          <fieldset className="table-export-group" aria-label="Exportar tabela">
+            <button
+              type="button"
+              className="btn btn-secondary btn-sm"
+              onClick={handleExportCsv}
+              aria-label="Exportar tabela em CSV"
+            >
+              <Download size={13} />
+              <span>CSV</span>
+            </button>
+            <button
+              type="button"
+              className="btn btn-secondary btn-sm"
+              onClick={() => void handleExportPng()}
+              aria-label="Exportar tabela em PNG"
+            >
+              <FileImage size={13} />
+              <span>PNG</span>
+            </button>
+            <button
+              type="button"
+              className="btn btn-secondary btn-sm"
+              onClick={handleExportPdf}
+              aria-label="Exportar tabela em PDF"
+            >
+              <FileText size={13} />
+              <span>PDF</span>
+            </button>
+          </fieldset>
+          {exportStatus ? (
+            <span className="field-hint" role="status" style={{ fontWeight: 600 }}>
+              {exportStatus}
+            </span>
+          ) : null}
         </div>
       </div>
 
