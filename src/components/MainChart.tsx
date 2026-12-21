@@ -681,7 +681,7 @@ export function MainChart({
         ) : null}
 
         {mode === "composition" ? (
-          <div style={{ maxWidth: 420 }}>
+          <div className="composition-select-wrap">
             <CustomSelect
               label="Modalidade analisada na composição"
               compact
@@ -983,7 +983,7 @@ export function MainChart({
         </>
       ) : (
         <div className="composition-grid">
-          <div style={{ height: 360, minWidth: 0 }}>
+          <div className="composition-chart-area">
             <ResponsiveContainer width="100%" height="100%">
               {activeCompositionId === "selic" ? (
                 <AreaChart

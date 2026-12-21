@@ -351,7 +351,7 @@ export function MonthlyTable({
         </div>
 
         <div className="table-controls">
-          <div style={{ minWidth: 230 }}>
+          <div className="table-select-wrap">
             <CustomSelect
               ariaLabel="Selecionar linha para a tabela"
               compact
@@ -385,19 +385,9 @@ export function MonthlyTable({
         </div>
       </div>
 
-      <div
-        style={{
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "space-between",
-          gap: "0.65rem",
-          padding: "0.6rem 1.25rem",
-          background: "var(--bg-inset)",
-          flexWrap: "wrap",
-        }}
-      >
-        <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", flexWrap: "wrap" }}>
-          <div className="input-shell is-compact" style={{ width: 170 }}>
+      <div className="table-subbar">
+        <div className="table-subbar-left">
+          <div className="input-shell is-compact table-search-wrap">
             <Search size={13} style={{ color: "var(--text-muted)", flexShrink: 0 }} />
             <input
               type="text"
