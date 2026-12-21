@@ -1,179 +1,371 @@
+import { BarChart3, Layers, Wallet } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
+import { EquationsPanel } from "./components/EquationsPanel";
+import { HeaderBar } from "./components/HeaderBar";
+import { KpiStrip } from "./components/KpiStrip";
+import { MainChart } from "./components/MainChart";
+import { ModalityCards } from "./components/ModalityCards";
+import { MonthlyTable } from "./components/MonthlyTable";
+import { SettingsSidebar, type SidebarTab } from "./components/SettingsSidebar";
+import { SourcesFooter } from "./components/SourcesFooter";
+import { SegmentedControl } from "./components/ui/SegmentedControl";
+import credimoData from "./data/credimo-data.json";
 import {
-  ChartsPanel,
-  SELIC_TOTAL_ID,
-  SELIC_YIELD_MONTHLY_ID,
-  SELIC_YIELD_TOTAL_ID,
-} from "./components/ChartsPanel.tsx";
-import { ComparisonTable } from "./components/ComparisonTable.tsx";
-import { Footer } from "./components/Footer.tsx";
-import { Header } from "./components/Header.tsx";
-import { KpiSummary } from "./components/KpiSummary.tsx";
-import { MethodologySection } from "./components/MethodologySection.tsx";
-import { SelicPanel } from "./components/SelicPanel.tsx";
-import { SimulationForm } from "./components/SimulationForm.tsx";
-import { credimoData } from "./lib/data.ts";
+  getDefaultSimulationConfig,
+  resolveRegionalInterest,
+  simulateAllModalities,
+} from "./engine/financing";
+import { formatMonthsAsYears } from "./engine/format";
 import {
-  getDefaultSimulationInput,
-  resolveSelicDeductModality,
-  runAllSimulations,
-  simulateSelicInvestment,
-} from "./lib/engine.ts";
-import type { SimulationInput } from "./types/simulation.ts";
+  cloneSavedScenario,
+  createSavedScenario,
+  deleteSavedScenario,
+  loadSavedScenarios,
+  mergeConfigWithDefaults,
+  persistSavedScenarios,
+  renameSavedScenario,
+  updateSavedScenario,
+} from "./engine/scenarios";
+import { simulateSelic } from "./engine/selic";
+import type {
+  ChartDisplayFilters,
+  ModalityPreset,
+  SavedScenario,
+  SimulationConfig,
+  ThemeMode,
+  TimeRangeFilter,
+  ViewMode,
+} from "./types/simulation";
 
+const PRESETS = credimoData.presets as ModalityPreset[];
 const THEME_STORAGE_KEY = "credimo-theme";
 
+function getInitialTheme(): ThemeMode {
+  if (typeof window === "undefined") return "light";
+  const stored = window.localStorage.getItem(THEME_STORAGE_KEY);
+  if (stored === "light" || stored === "dark") return stored;
+  return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+}
+
 export function App() {
-  const [input, setInput] = useState<SimulationInput>(() => getDefaultSimulationInput());
-  const [darkMode, setDarkMode] = useState<boolean>(() => {
-    if (typeof window === "undefined") return false;
-    const saved = window.localStorage.getItem(THEME_STORAGE_KEY);
-    if (saved === "dark") return true;
-    if (saved === "light") return false;
-    return window.matchMedia?.("(prefers-color-scheme: dark)").matches ?? false;
+  const [config, setConfig] = useState<SimulationConfig>(() => getDefaultSimulationConfig());
+  const [viewMode, setViewMode] = useState<ViewMode>("total");
+  const [theme, setTheme] = useState<ThemeMode>(getInitialTheme);
+  const [sidebarTab, setSidebarTab] = useState<SidebarTab>("property");
+  const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
+  const [savedScenarios, setSavedScenarios] = useState<SavedScenario[]>(() => loadSavedScenarios());
+  const [activeScenarioId, setActiveScenarioId] = useState<string | null>(null);
+
+  const [timeRange, setTimeRange] = useState<TimeRangeFilter>({
+    startMonth: 1,
+    endMonth: credimoData.defaults.termMonths,
+    preset: "all",
+  });
+
+  const [filters, setFilters] = useState<ChartDisplayFilters>({
+    showSelic: true,
+    showSelicGross: false,
+    showTotalWealthOverlay: false,
+    showDownPaymentInTotal: false,
+    showAmortizationBreakdown: false,
+    highlightCrossover: true,
+    groupByYear: true,
+    selectedCompositionId: "banco-itau",
+    selectedTableModalityId: "banco-itau",
+    activeGroups: {
+      mcmv: true,
+      fgts: true,
+      bank: true,
+      consortium: true,
+    },
   });
 
   useEffect(() => {
-    const root = document.documentElement;
-    if (darkMode) {
-      root.classList.add("dark");
-    } else {
-      root.classList.remove("dark");
-    }
-    window.localStorage.setItem(THEME_STORAGE_KEY, darkMode ? "dark" : "light");
-  }, [darkMode]);
+    document.documentElement.setAttribute("data-theme", theme);
+    window.localStorage.setItem(THEME_STORAGE_KEY, theme);
+  }, [theme]);
 
-  const results = useMemo(() => runAllSimulations(input), [input]);
-  const deductModality = useMemo(
-    () => resolveSelicDeductModality(results, input.selicDeductModalityId),
-    [results, input.selicDeductModalityId],
+  useEffect(() => {
+    persistSavedScenarios(savedScenarios);
+  }, [savedScenarios]);
+
+  const allModalities = useMemo(() => simulateAllModalities(PRESETS, config), [config]);
+
+  const visibleModalities = useMemo(
+    () =>
+      allModalities.filter((m) => {
+        const override = config.overrides[m.preset.id];
+        return Boolean(override?.enabled) && filters.activeGroups[m.preset.group];
+      }),
+    [allModalities, config.overrides, filters.activeGroups],
   );
-  const selic = useMemo(
-    () => simulateSelicInvestment(input, deductModality),
-    [input, deductModality],
+
+  const referenceModality = useMemo(
+    () =>
+      allModalities.find((m) => m.preset.id === config.referenceModalityId) ??
+      visibleModalities[0] ??
+      allModalities[0],
+    [allModalities, visibleModalities, config.referenceModalityId],
   );
 
-  const lowestFirst = useMemo(() => {
-    const eligible = results.filter((r) => r.eligible);
-    if (eligible.length === 0) return undefined;
-    return [...eligible].sort((a, b) => a.firstInstallment - b.firstInstallment)[0];
-  }, [results]);
+  const maxHorizon = useMemo(() => {
+    let max = config.termMonths;
+    for (const m of visibleModalities) {
+      if (m.effectiveTermMonths > max) max = m.effectiveTermMonths;
+    }
+    if (visibleModalities.length === 0) {
+      return Math.max(12, config.termMonths);
+    }
+    return Math.max(12, max);
+  }, [visibleModalities, config.termMonths]);
 
-  const [hiddenIds, setHiddenIds] = useState<Set<string>>(() => new Set());
+  // Keep preset="all" aligned whenever horizon grows or shrinks
+  const effectiveTimeRange: TimeRangeFilter = useMemo(() => {
+    if (timeRange.preset === "all") {
+      return { preset: "all", startMonth: 1, endMonth: maxHorizon };
+    }
+    return {
+      ...timeRange,
+      startMonth: Math.max(1, Math.min(timeRange.startMonth, maxHorizon - 1)),
+      endMonth: Math.max(2, Math.min(timeRange.endMonth, maxHorizon)),
+    };
+  }, [timeRange, maxHorizon]);
 
-  const visibleIds = useMemo(() => {
-    const set = new Set<string>();
-    for (const r of results) {
-      if (r.eligible && !hiddenIds.has(r.id)) {
-        set.add(r.id);
+  const selicResult = useMemo(
+    () => simulateSelic(config, referenceModality, maxHorizon),
+    [config, referenceModality, maxHorizon],
+  );
+
+  const crossoverMonth = useMemo(() => {
+    if (!referenceModality) return null;
+    for (let i = 0; i < selicResult.rows.length; i += 1) {
+      const selicRow = selicResult.rows[i];
+      const modRow = referenceModality.rows[i];
+      if (!selicRow || !modRow) break;
+      if (selicRow.netMonthlyYield >= modRow.installment && modRow.installment > 0) {
+        return selicRow.month;
       }
     }
-    if (input.selicEnabled) {
-      for (const sid of [SELIC_TOTAL_ID, SELIC_YIELD_TOTAL_ID, SELIC_YIELD_MONTHLY_ID]) {
-        if (!hiddenIds.has(sid)) {
-          set.add(sid);
-        }
-      }
-    }
-    return set;
-  }, [results, hiddenIds, input.selicEnabled]);
+    return null;
+  }, [selicResult, referenceModality]);
 
-  const handleToggleId = (id: string) => {
-    setHiddenIds((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) {
-        next.delete(id);
-      } else {
-        next.add(id);
-      }
-      return next;
+  const handleResetDefaults = () => {
+    const fresh = getDefaultSimulationConfig();
+    setConfig(fresh);
+    setActiveScenarioId(null);
+    setTimeRange({ preset: "all", startMonth: 1, endMonth: fresh.termMonths });
+  };
+
+  const handleSaveScenario = (name: string) => {
+    const created = createSavedScenario(name, {
+      config,
+      viewMode,
+      filters,
+      timeRange: effectiveTimeRange,
+    });
+    setSavedScenarios((prev) => [created, ...prev]);
+    setActiveScenarioId(created.id);
+  };
+
+  const handleLoadScenario = (scenario: SavedScenario) => {
+    setConfig(mergeConfigWithDefaults(scenario.config));
+    setViewMode(scenario.viewMode);
+    setFilters(scenario.filters);
+    setTimeRange(scenario.timeRange);
+    setActiveScenarioId(scenario.id);
+  };
+
+  const handleUpdateScenario = (id: string) => {
+    setSavedScenarios((prev) =>
+      updateSavedScenario(prev, id, {
+        config,
+        viewMode,
+        filters,
+        timeRange: effectiveTimeRange,
+      }),
+    );
+  };
+
+  const handleCloneScenario = (scenario: SavedScenario) => {
+    setSavedScenarios((prev) => {
+      const cloned = cloneSavedScenario(scenario, prev);
+      return [cloned, ...prev];
     });
   };
 
-  const handleSelectAll = () => {
-    setHiddenIds(new Set());
+  const handleRenameScenario = (id: string, nextName: string) => {
+    setSavedScenarios((prev) => renameSavedScenario(prev, id, nextName));
   };
 
-  const handleChange = <K extends keyof SimulationInput>(key: K, value: SimulationInput[K]) => {
-    setInput((prev) => ({ ...prev, [key]: value }));
+  const handleDeleteScenario = (id: string) => {
+    setSavedScenarios((prev) => deleteSavedScenario(prev, id));
+    setActiveScenarioId((prev) => (prev === id ? null : prev));
   };
 
-  const handlePatch = (patch: Partial<SimulationInput>) => {
-    setInput((prev) => ({ ...prev, ...patch }));
+  const handleResetPreset = (presetId: string) => {
+    const preset = PRESETS.find((p) => p.id === presetId);
+    if (!preset) return;
+    setConfig((prev) => ({
+      ...prev,
+      overrides: {
+        ...prev.overrides,
+        [presetId]: {
+          enabled: prev.overrides[presetId]?.enabled ?? preset.enabledByDefault,
+          annualInterestPercent: resolveRegionalInterest(preset, prev),
+          subsidy: preset.defaultSubsidy,
+          monthlyAdminFee: preset.monthlyAdminFee,
+          upfrontEvaluationFee: preset.upfrontEvaluationFee,
+          tacFee: preset.tacFee,
+          customTermMonths: undefined,
+        },
+      },
+    }));
   };
 
-  const handleReset = () => {
-    setInput(getDefaultSimulationInput());
-    setHiddenIds(new Set());
+  const handleApplyRegionAndCotista = (
+    region: SimulationConfig["region"],
+    isCotistaFgts: boolean,
+  ) => {
+    setConfig((prev) => {
+      const nextOverrides = { ...prev.overrides };
+      for (const preset of PRESETS) {
+        if (!preset.annualInterestByRegion) continue;
+        const current = nextOverrides[preset.id];
+        if (!current) continue;
+        const regionRates = preset.annualInterestByRegion[region];
+        const nextRate = isCotistaFgts ? regionRates.cotista : regionRates.nao_cotista;
+        const maxSub = preset.subsidyMaxByRegion?.[region] ?? current.subsidy;
+        nextOverrides[preset.id] = {
+          ...current,
+          annualInterestPercent: nextRate,
+          subsidy: Math.min(current.subsidy, maxSub),
+        };
+      }
+      return {
+        ...prev,
+        region,
+        isCotistaFgts,
+        overrides: nextOverrides,
+      };
+    });
+  };
+
+  const handleOpenSettingsTab = (tab: "rates" | "selic" | "sources") => {
+    setSidebarTab(tab);
+    setIsMobileSidebarOpen(true);
+  };
+
+  const handleSelectForTable = (id: string) => {
+    setFilters((prev) => ({ ...prev, selectedTableModalityId: id }));
+    document.getElementById("tabela-mensal")?.scrollIntoView({ behavior: "smooth" });
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-[var(--surface-canvas)] text-[var(--text-primary)]">
-      <a href="#main-content" className="skip-link">
-        Pular para o conteúdo principal
-      </a>
-
-      <Header
-        darkMode={darkMode}
-        onToggleDark={() => setDarkMode((d) => !d)}
-        onReset={handleReset}
-        dataVersion={credimoData.metadata.version}
+    <div className="app-shell">
+      <HeaderBar
+        config={config}
+        theme={theme}
+        savedScenariosCount={savedScenarios.length}
+        onToggleTheme={() => setTheme((t) => (t === "light" ? "dark" : "light"))}
+        onResetDefaults={handleResetDefaults}
+        onOpenSettingsTab={handleOpenSettingsTab}
+        onOpenMobileSidebar={() => setIsMobileSidebarOpen(true)}
       />
 
-      <main
-        id="main-content"
-        className="mx-auto w-full max-w-[1440px] flex-1 px-4 py-5 sm:px-6 sm:py-6"
-      >
-        <div className="grid grid-cols-1 gap-5 lg:grid-cols-[360px_minmax(0,1fr)] xl:grid-cols-[390px_minmax(0,1fr)] items-start">
-          <div className="lg:sticky lg:top-[76px] lg:max-h-[calc(100vh-92px)] lg:overflow-y-auto lg:pr-1">
-            <SimulationForm
-              input={input}
-              results={results}
-              onChange={handleChange}
-              onPatch={handlePatch}
+      <div className="workstation">
+        <main className="main-pane">
+          {/* Mode Bar */}
+          <div className="mode-bar">
+            <SegmentedControl
+              ariaLabel="Modo de visualização do simulador"
+              value={viewMode}
+              onChange={setViewMode}
+              options={[
+                { value: "total", label: "Total", icon: <Wallet size={15} /> },
+                { value: "installment", label: "Parcela", icon: <BarChart3 size={15} /> },
+                { value: "composition", label: "Composição", icon: <Layers size={15} /> },
+              ]}
             />
+
+            <div className="mode-summary-pills">
+              <span className="badge badge-neutral">{config.amortizationSystem}</span>
+              <span className="badge badge-neutral">
+                {config.rateConvention === "nominal" ? "Nominal ÷ 12" : "Efetiva"}
+              </span>
+              <span className="badge badge-neutral">{formatMonthsAsYears(config.termMonths)}</span>
+              <span className="badge badge-accent">
+                {visibleModalities.length}{" "}
+                {visibleModalities.length === 1 ? "linha ativa" : "linhas ativas"}
+              </span>
+            </div>
           </div>
 
-          <div className="flex flex-col gap-5 min-w-0">
-            <KpiSummary
-              results={results}
-              selic={selic}
-              familyIncome={input.familyIncome}
-              propertyValue={input.propertyValue}
-              sfhCeiling={credimoData.sfh.propertyCeiling}
-              includeDownPayment={input.includeDownPaymentInTotal}
-            />
+          <KpiStrip
+            visibleModalities={visibleModalities}
+            selicResult={selicResult}
+            crossoverMonth={crossoverMonth}
+            referenceModality={referenceModality}
+            showDownPaymentInTotal={filters.showDownPaymentInTotal}
+          />
 
-            <ChartsPanel
-              results={results}
-              selic={selic}
-              darkMode={darkMode}
-              visibleIds={visibleIds}
-              onToggleId={handleToggleId}
-              onSelectAll={handleSelectAll}
-            />
+          <MainChart
+            mode={viewMode}
+            visibleModalities={visibleModalities}
+            selicResult={selicResult}
+            maxHorizon={maxHorizon}
+            timeRange={effectiveTimeRange}
+            onChangeTimeRange={setTimeRange}
+            filters={filters}
+            onChangeFilters={setFilters}
+            crossoverMonth={crossoverMonth}
+            referenceModality={referenceModality}
+          />
 
-            {input.selicEnabled && (
-              <SelicPanel
-                selic={selic}
-                darkMode={darkMode}
-                lowestFirstInstallment={lowestFirst?.firstInstallment}
-                lowestFirstLabel={lowestFirst?.shortLabel}
-              />
-            )}
+          <ModalityCards
+            modalities={visibleModalities}
+            showDownPaymentInTotal={filters.showDownPaymentInTotal}
+            onSelectForTable={handleSelectForTable}
+          />
 
-            <ComparisonTable
-              results={results}
-              darkMode={darkMode}
-              includeDownPayment={input.includeDownPaymentInTotal}
-            />
+          <EquationsPanel config={config} />
 
-            <MethodologySection />
-          </div>
-        </div>
-      </main>
+          <MonthlyTable
+            allModalities={allModalities}
+            selicResult={selicResult}
+            selectedId={filters.selectedTableModalityId}
+            onChangeSelectedId={(id) =>
+              setFilters((prev) => ({ ...prev, selectedTableModalityId: id }))
+            }
+            crossoverMonth={crossoverMonth}
+          />
 
-      <Footer />
+          <SourcesFooter />
+        </main>
+
+        <SettingsSidebar
+          config={config}
+          referenceInitialDeposit={
+            (referenceModality?.downPaymentAmount ?? 0) + (referenceModality?.upfrontFees ?? 0)
+          }
+          selicDepletionMonth={selicResult.depletionMonth}
+          savedScenarios={savedScenarios}
+          activeScenarioId={activeScenarioId}
+          onSaveScenario={handleSaveScenario}
+          onLoadScenario={handleLoadScenario}
+          onUpdateScenario={handleUpdateScenario}
+          onCloneScenario={handleCloneScenario}
+          onRenameScenario={handleRenameScenario}
+          onDeleteScenario={handleDeleteScenario}
+          activeTab={sidebarTab}
+          onChangeTab={setSidebarTab}
+          onChangeConfig={setConfig}
+          onResetDefaults={handleResetDefaults}
+          onResetPreset={handleResetPreset}
+          onApplyRegionAndCotista={handleApplyRegionAndCotista}
+          isOpenMobile={isMobileSidebarOpen}
+          onCloseMobile={() => setIsMobileSidebarOpen(false)}
+        />
+      </div>
     </div>
   );
 }

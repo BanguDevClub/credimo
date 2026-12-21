@@ -1,8 +1,8 @@
 node_modules
 dist
+dist-ssr
 coverage
-.DS_Store
+.vite
 *.local
+.DS_Store
 *.log
-.vscode/*
-!.vscode/extensions.json

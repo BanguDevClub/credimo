@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
-  <rect width="64" height="64" rx="16" fill="#0B4F6C"/>
-  <path d="M12 29L32 13L52 29" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
-  <path d="M18 28V49H46V28" stroke="#FFFFFF" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
-  <path d="M24 41L29.5 35.5L34.5 39L40.5 32" stroke="#34D399" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="Credimo">
+  <rect width="64" height="64" rx="14" fill="#0F4C81" />
+  <path d="M16 46V28l16-10 16 10v18H16z" fill="none" stroke="#FFFFFF" stroke-width="4" stroke-linejoin="round" />
+  <path d="M23 40l6-6 6 4 8-10" fill="none" stroke="#4ADE80" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" />
+  <circle cx="43" cy="28" r="2.8" fill="#4ADE80" />
 </svg>

@@ -1,13 +1,20 @@
 {
   "$schema": "https://biomejs.dev/schemas/2.6.11/schema.json",
   "vcs": {
-    "enabled": true,
+    "enabled": false,
     "clientKind": "git",
-    "useIgnoreFile": true
+    "useIgnoreFile": false
   },
   "files": {
-    "ignoreUnknown": true,
-    "includes": ["**", "!**/dist", "!**/node_modules", "!**/coverage", "!**/public"]
+    "ignoreUnknown": false,
+    "includes": [
+      "**",
+      "!**/node_modules",
+      "!**/dist",
+      "!**/coverage",
+      "!**/.vite",
+      "!package-lock.json"
+    ]
   },
   "formatter": {
     "enabled": true,
@@ -15,33 +22,23 @@
     "indentWidth": 2,
     "lineWidth": 100
   },
-  "assist": {
-    "enabled": true,
-    "actions": {
-      "source": {
-        "organizeImports": "on"
-      }
-    }
-  },
   "linter": {
     "enabled": true,
     "rules": {
       "preset": "recommended",
       "correctness": {
         "noUnusedImports": "error",
-        "noUnusedVariables": "error",
-        "useExhaustiveDependencies": "warn"
+        "noUnusedVariables": "error"
       },
       "style": {
-        "noNonNullAssertion": "warn",
-        "useImportType": "error",
-        "useConst": "error"
+        "useConst": "error",
+        "noNonNullAssertion": "warn"
       },
       "suspicious": {
         "noExplicitAny": "error"
       },
       "a11y": {
-        "preset": "recommended"
+        "useKeyWithClickEvents": "warn"
       }
     }
   },
@@ -53,13 +50,28 @@
     }
   },
   "css": {
-    "parser": {
-      "tailwindDirectives": true
+    "formatter": {
+      "enabled": true,
+      "indentStyle": "space",
+      "indentWidth": 2
+    },
+    "linter": {
+      "enabled": true
     }
   },
   "json": {
     "formatter": {
+      "enabled": true,
+      "indentStyle": "space",
       "indentWidth": 2
+    }
+  },
+  "assist": {
+    "enabled": true,
+    "actions": {
+      "source": {
+        "organizeImports": "on"
+      }
     }
   }
 }

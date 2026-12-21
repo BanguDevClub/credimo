@@ -1,17 +1,17 @@
 {
-  "name": "Credimo — Simulador de Financiamento Imobiliário",
+  "name": "Credimo — Simulador Imobiliário",
   "short_name": "Credimo",
-  "description": "Simulador completo e interativo de MCMV, Pró-Cotista FGTS, bancos SBPE e consórcio imobiliário.",
+  "description": "Simulador completo de financiamento imobiliário, consórcio e rendimento SELIC.",
+  "lang": "pt-BR",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#F3F5F8",
-  "theme_color": "#0B4F6C",
-  "lang": "pt-BR",
+  "background_color": "#F8FAFC",
+  "theme_color": "#0F172A",
   "icons": [
     {
-      "src": "/favicon-32x32.png",
-      "sizes": "32x32",
-      "type": "image/png"
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
     },
     {
       "src": "/apple-touch-icon.png",
@@ -19,9 +19,9 @@
       "type": "image/png"
     },
     {
-      "src": "/favicon.svg",
-      "sizes": "any",
-      "type": "image/svg+xml"
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
     }
   ]
 }
